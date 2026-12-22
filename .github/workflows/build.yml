@@ -1,0 +1,143 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request: {}
+permissions: { contents: read }
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: '25.0.5.1+2' }
+      - run: ./gradlew clean build --warning-mode fail --no-daemon
+      - name: Check plugin identity and package the tested JAR
+        run: |
+          cd build/libs
+          jars=(KittenCare-*.jar)
+          [[ ${#jars[@]} == 1 ]]
+          jar=${jars[0]}
+          unzip -p "$jar" plugin.yml > ../plugin.yml
+          grep -Fxq 'name: KittenCare' ../plugin.yml
+          grep -Fxq 'author: eastmadc' ../plugin.yml
+          if [[ $GITHUB_REF_TYPE == tag ]]; then
+            version=${GITHUB_REF_NAME#v}
+            [[ $jar == "KittenCare-$version.jar" ]]
+            grep -Fxq "version: '$version'" ../plugin.yml
+          fi
+          sha256sum "$jar" > SHA256SUMS
+          if [[ $GITHUB_REF == refs/tags/v1.0.0 ]]; then
+            # Publish only the JAR tested with all 47 pet types on Paper 26.4.1.
+            echo '991513793774fbf7401a74daeeed98def06fe30793d3eb92ac581cb8bd59819a  KittenCare-1.0.0.jar' | sha256sum --check -
+            awk '$0 == "## 1.0.0" { show=1; next } /^## / { show=0 } show' ../../CHANGELOG.md > notes.md
+            grep -q '[^[:space:]]' notes.md
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kittencare
+          if-no-files-found: error
+          path: |
+            build/libs/KittenCare-*.jar
+            build/libs/SHA256SUMS
+            build/libs/notes.md
+
+  release:
+    name: GitHub release
+    needs: build
+    if: >-
+      github.event_name == 'push' && github.event.created && !github.event.deleted &&
+      github.repository == 'eastmadc/KittenCare' && github.ref == 'refs/tags/v1.0.0' &&
+      github.ref_protected && github.run_attempt == 1 && vars.RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    permissions: { contents: write } # Create the release and attach the JAR and checksum.
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with: { name: kittencare }
+      - name: Create the GitHub release from the build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $GITHUB_REF == refs/tags/v1.0.0 && $GITHUB_REF_PROTECTED == true ]]
+          sha256sum KittenCare-1.0.0.jar | cmp - SHA256SUMS
+          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$GITHUB_REF_NAME" --jq .sha)
+          [[ $tag_sha == "$GITHUB_SHA" ]]
+          gh release create "$GITHUB_REF_NAME" KittenCare-1.0.0.jar SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title 'KittenCare 1.0.0' --notes-file notes.md
+
+  hangar:
+    name: Hangar release
+    needs: release
+    if: github.run_attempt == 1 && vars.HANGAR_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with: { name: kittencare }
+      - name: Upload the same build to Hangar
+        env:
+          HANGAR_PROJECT_SLUG: ${{ vars.HANGAR_PROJECT_SLUG }}
+          HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
+        run: |
+          sha256sum KittenCare-1.0.0.jar | cmp - SHA256SUMS
+          [[ $HANGAR_PROJECT_SLUG =~ ^[A-Za-z0-9_-]+$ && -n $HANGAR_API_TOKEN ]]
+          api=https://hangar.papermc.io/api/v1
+          project="$api/projects/$HANGAR_PROJECT_SLUG"
+          umask 077
+          hangar_request() {
+            local status
+            status=$(curl -qfs --user-agent 'KittenCare/1.0.0 (https://github.com/eastmadc/KittenCare)' \
+              -o response.json -w '%{http_code}' "$@")
+            [[ $status == 2[0-9][0-9] ]]
+          }
+          printf %s "$HANGAR_API_TOKEN" | hangar_request --max-time 30 -G -X POST --data-urlencode 'apiKey@-' "$api/authenticate"
+          jwt=$(jq -ers 'select(length == 1) | .[0].token |
+            select(type == "string" and length > 0 and (test("[^A-Za-z0-9_.-]") | not))' response.json 2>/dev/null)
+          hangar_request --max-time 30 -H @- "$project" <<< "Authorization: Bearer $jwt"
+          jq -es --arg slug "$HANGAR_PROJECT_SLUG" 'select(length == 1) | .[0] |
+            .namespace.owner == "eastmadc" and .namespace.slug == $slug and .name == "KittenCare"' response.json >/dev/null 2>&1
+          jq -n --rawfile notes notes.md '{version:"1.0.0", channel:"Release", description:$notes,
+            files:[{platforms:["PAPER"]}], pluginDependencies:{}, platformDependencies:{PAPER:["26.4.1"]}}' > version.json
+          hangar_request --max-time 120 -H @- "$project/upload" \
+            -F 'versionUpload=@version.json;type=application/json' -F 'files=@KittenCare-1.0.0.jar' \
+            <<< "Authorization: Bearer $jwt"
+          jq -es 'select(length == 1) | .[0].url | startswith("https://hangar.papermc.io/")' response.json >/dev/null 2>&1
+
+  curseforge:
+    name: CurseForge release
+    needs: release
+    if: github.run_attempt == 1 && vars.CURSEFORGE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with: { name: kittencare }
+      - name: Upload the same build to CurseForge
+        env:
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+          CURSEFORGE_GAME_VERSIONS: ${{ vars.CURSEFORGE_GAME_VERSIONS }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: |
+          sha256sum KittenCare-1.0.0.jar | cmp - SHA256SUMS
+          [[ $CURSEFORGE_PROJECT_ID =~ ^[1-9][0-9]*$ && -n $CURSEFORGE_TOKEN ]]
+          [[ $CURSEFORGE_GAME_VERSIONS == 26.4.1 ]]
+          jq -n --rawfile changelog notes.md --arg versions "$CURSEFORGE_GAME_VERSIONS" '
+            {changelog:$changelog, changelogType:"markdown", gameVersionNames:($versions|split(",")),
+            releaseType:"release"}' > metadata.json
+          status=$(curl -qfs --max-time 120 -o response.json -w '%{http_code}' -H @- \
+            -F 'metadata=<metadata.json;type=application/json' -F 'file=@KittenCare-1.0.0.jar;type=application/java-archive' \
+            "https://minecraft.curseforge.com/api/projects/$CURSEFORGE_PROJECT_ID/upload-file" \
+            <<< "X-Api-Token: $CURSEFORGE_TOKEN")
+          [[ $status == 2[0-9][0-9] ]]
+          jq -es 'select(length == 1) | .[0].id |
+            type == "number" and isfinite and . > 0 and . == floor' response.json >/dev/null 2>&1

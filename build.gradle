@@ -1,0 +1,44 @@
+plugins {
+    id 'java'
+}
+
+group = 'io.github.eastmadc'
+version = '1.0.0'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+def paperApi = 'io.papermc.paper:paper-api:26.4.1.build.79-alpha'
+
+dependencies {
+    compileOnly paperApi
+    testImplementation paperApi
+    testImplementation platform('org.junit:junit-bom:6.1.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all,-classfile', '-Werror']
+}
+
+def pluginVersion = project.version.toString()
+processResources {
+    inputs.property 'version', pluginVersion
+    filesMatching('plugin.yml') { expand(version: pluginVersion) }
+}
+
+test {
+    useJUnitPlatform()
+}
+
+jar {
+    metaInf { from 'LICENSE', 'NOTICE' }
+}
