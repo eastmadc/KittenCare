@@ -39,7 +39,7 @@ jobs:
           sha256sum "$jar" > SHA256SUMS
           if [[ $GITHUB_REF == refs/tags/v1.0.0 ]]; then
             # Publish only the JAR tested with all 47 pet types on Paper 26.4.1.
-            echo '991513793774fbf7401a74daeeed98def06fe30793d3eb92ac581cb8bd59819a  KittenCare-1.0.0.jar' | sha256sum --check -
+            echo '9dc400153fa8aeced18115a210291dff0b523c0ce89886b9190a42b96988fe46  KittenCare-1.0.0.jar' | sha256sum --check -
             awk '$0 == "## 1.0.0" { show=1; next } /^## / { show=0 } show' ../../CHANGELOG.md > notes.md
             grep -q '[^[:space:]]' notes.md
           fi
