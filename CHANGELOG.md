@@ -2,33 +2,14 @@
 
 ## 1.0.0
 
-KittenCare for Paper 26.4.1 and Java 25. Install the JAR on the server. No player or pet is protected until you opt in.
+KittenCare for Paper 1.21.8 through 1.21.11 and 26.1.1 through 26.4.1. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Tested on Paper, Purpur and Leaf. Other servers based on Paper may work, but are not tested. Install it on the server. Players need no client mod. Nobody starts protected.
 
-- Give players individual rules for damage, death, inventory, XP, hunger loss and mob targeting. Assign by UUID or a group permission and limit a profile to selected worlds and game modes.
-- Protect individual pets from ordinary damage by UUID and species. Choose from 47 types, including cats, wolves, mounts, aquatic creatures and golems. Existing persistence and invulnerability settings stay in place.
-- Check active settings with `/kittencare status`. Administrators can apply edits with `/kittencare reload`. A rejected reload keeps the last working settings.
+- Give a player the `safe`, `keep` or `quiet` profile, or create your own. Choose the worlds and game modes it covers. Assign players by command or UUID, or a whole group with `permission-profile` and the `kittencare.profile` permission.
+- Block damage and death, block player hits in both directions or choose which mobs ignore the player. Stop hunger loss or refill the bar and keep it full. Where hits between two players are blocked, so are poison, wither and harming potions, trident lightning and the knockback of a wind charge, a spear or a mace without Wind Burst. This still holds for the potions, arrows and tridents of a player who has logged out. If that player had the profile only through the group permission, only the profile of the one who is hit counts then. Slowness and weakness potions still work. A Wind Burst mace still knocks players and mobs back. A spear charge can still knock a player off a mount or boat. What a player places or sets off can still hurt other players: lava, fire, exploding beds and respawn anchors, TNT lit by redstone, and TNT or trident lightning from a player who then logs out. A player with `protect`, as in `safe`, takes no damage from these.
+- Keep items and XP independently on death. Items on the cursor or in an open crafting grid and extra drops such as player heads can still fall.
+- Protect single mobs from the supported list, such as a dog, a villager or an iron golem. A protected mob and players cannot hurt each other. It still fights monsters and other mobs. Nobody can pick up a protected mob with a bucket or shear a protected mooshroom. Only mobs available in your Minecraft version can be protected. Optionally cover the tamed animals of players added by command or UUID, even while the owner is offline.
+- Check your settings with `/kittencare status`. Admins can manage assignments in game and reload both files with `/kittencare reload`. If a reload fails, correct the settings before restarting.
 
-Existing single-UUID files still work. Keep a backup of your JAR and configuration together. Restore both if you return to an earlier version.
+**Good to know:** some mobs, such as the ender dragon, can still chase a protected player. With `safe`, mobs can still knock the player back or slow them, but the player loses no health. Protected mobs can still be lost in the void, through `/kill` or by despawning. A graves plugin beside `keep-inventory` can copy or lose items. For AxGraves see the full guide.
 
-## 1.0.0-rc.3
-
-- Set `prevent-hunger: true` in a player profile to prevent food loss. Players who are already hungry can eat to refill their food bar.
-- Add individual allays and dolphins to `protected-pets` by UUID and type, optionally restricted by world. This blocks ordinary damage while preserving vanilla persistence and invulnerability settings.
-- Both options are off by default. Restore your previous configuration before downgrading to RC2 or earlier.
-
-## 1.0.0-rc.2
-
-- Set `ignore-hostile-mobs: true` to cancel new targeting events from Paper's `Enemy` group. Use `ignore-mobs` alone or add individual types alongside the group.
-- On fresh installs, `safe` covers the group and `quiet` covers creepers and drowned. Nobody is assigned by default. Existing files stay unchanged. The legacy single-UUID format still avoids creepers only.
-
-## 1.0.0-rc.1
-
-First standalone release candidate for Paper 26.4.1 build 79 and Java 25.
-
-- Assign profiles by UUID or a single group permission. Limit each profile by world and game mode.
-- Prevent damage and death, block player-attributed PvP damage, and attempt void rescue. Select mobs that should ignore a player.
-- Keep inventory and XP independently on ordinary deaths.
-- Check active settings in-game and reload a validated file without restarting Paper.
-- Start with no assignments. Retain support for a single legacy UUID file.
-
-This build is for testing. Review the interaction limits in the README before enabling it on a shared server.
+[First steps and all settings](https://github.com/eastmadc/KittenCare#readme) · [Report a problem](https://github.com/eastmadc/KittenCare/issues)

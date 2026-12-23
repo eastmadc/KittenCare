@@ -107,7 +107,7 @@ jobs:
           jq -es --arg slug "$HANGAR_PROJECT_SLUG" 'select(length == 1) | .[0] |
             .namespace.owner == "eastmadc" and .namespace.slug == $slug and .name == "KittenCare"' response.json >/dev/null 2>&1
           jq -n --rawfile notes notes.md '{version:"1.0.0", channel:"Release", description:$notes,
-            files:[{platforms:["PAPER"]}], pluginDependencies:{}, platformDependencies:{PAPER:["26.4.1"]}}' > version.json
+            files:[{platforms:["PAPER"]}], pluginDependencies:{}, platformDependencies:{PAPER:["1.21.8","1.21.9","1.21.10","1.21.11","26.1.1","26.1.2","26.2","26.3","26.4","26.4.1"]}}' > version.json
           hangar_request --max-time 120 -H @- "$project/upload" \
             -F 'versionUpload=@version.json;type=application/json' -F 'files=@KittenCare-1.0.0.jar' \
             <<< "Authorization: Bearer $jwt"
@@ -130,7 +130,7 @@ jobs:
         run: |
           sha256sum KittenCare-1.0.0.jar | cmp - SHA256SUMS
           [[ $CURSEFORGE_PROJECT_ID =~ ^[1-9][0-9]*$ && -n $CURSEFORGE_TOKEN ]]
-          [[ $CURSEFORGE_GAME_VERSIONS == 26.4.1 ]]
+          [[ $CURSEFORGE_GAME_VERSIONS == "1.21.8,1.21.9,1.21.10,1.21.11,26.1.1,26.1.2,26.2,26.3,26.4,26.4.1" ]]
           jq -n --rawfile changelog notes.md --arg versions "$CURSEFORGE_GAME_VERSIONS" '
             {changelog:$changelog, changelogType:"markdown", gameVersionNames:($versions|split(",")),
             releaseType:"release"}' > metadata.json

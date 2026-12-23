@@ -1,27 +1,33 @@
-# Nobody is assigned on install. Put a quoted, hyphenated UUID in one players list.
-# To assign a group, set permission-profile to a profile name and grant kittencare.use.
+# Nobody is assigned on install. Commands save separately in assignments.yml.
+# This file wins for the same UUID. Put a quoted, hyphenated UUID in one players list.
+# Example: players: ['00000000-0000-4000-8000-000000000001']
+# To assign a group, set permission-profile to a profile name and grant kittencare.profile.
 # Direct UUID assignments take precedence, even outside their world or game mode.
 schema-version: 1
 permission-profile: ''
-# Optional damage protection for individual pets. Use the mob's UUID and a type listed in the README.
-# Replace the empty setting with a line like this. Omit worlds to follow the pet across worlds.
-# protected-pets: [{uuid: '00000000-0000-4000-8000-000000000002', type: dolphin, worlds: [world]}]
-protected-pets: []
+# Protected mobs cannot hurt players, and players cannot hurt them.
+# Use the mob's UUID and a type listed in the README.
+# Replace the empty setting with a line like this. Omit worlds to follow the mob across worlds.
+# protected-mobs: [{uuid: '00000000-0000-4000-8000-000000000002', type: dolphin, worlds: [world]}]
+protected-mobs: []
 profiles:
   safe:
     players: []
-    protect: true          # Also blocks player-attributed PvP by the protected player.
-    prevent-hunger: false  # Stop food level loss. If already hungry, eat to refill.
-    ignore-hostile-mobs: true # Prevent new targets from Paper enemies, including Drowned.
+    protect: true          # No damage or death. Also stops this player hurting other players.
+    prevent-hunger: false  # True stops the hunger bar going down. Eat to refill it.
+    fill-hunger: false     # Also refill within 100 ticks. Includes prevent-hunger.
+    protect-tamed: false   # Not for players who get this profile by permission. Uses the animal's world, even when the owner is offline.
+    ignore-hostile-mobs: true # Hostile mobs, including drowned, usually ignore this player.
     worlds: []             # All worlds, or list exact Bukkit world names (case-sensitive).
     modes: [survival, adventure]
   keep:
     players: []
+    block-pvp: false       # Stop player hits both ways without blocking other damage. Included in protect.
     keep-inventory: true
     keep-xp: true
   quiet:
     players: []
-    ignore-mobs: [creeper, drowned] # Exact types. Damage and drops stay normal.
-# Both targeting options can be combined. Existing targets may persist.
+    ignore-mobs: [creeper, drowned] # These mobs usually ignore this player. Exact names, such as polar_bear. Damage and drops stay normal.
+# Both ignore settings can be combined. A mob already chasing the player can continue.
 # Omitted flags are false. Omitted modes are survival and adventure.
 # Save, run /kittencare reload, then /kittencare status <online-player>.
