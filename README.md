@@ -21,7 +21,7 @@ To undo both changes, run `/kittencare remove Emma` and aim at the dog for `/kit
 
 | Starting profile | What changes |
 | --- | --- |
-| `safe` | Blocks damage, death and player hits in both directions, with [exceptions](#between-two-players-when-hits-are-blocked). Most hostile mobs ignore the player. Hunger still goes down. |
+| `safe` | Blocks damage, death and player hits in both directions, with [exceptions](#between-two-players-when-hits-are-blocked). Most hostile mobs ignore the player. Effect swirls are hidden. Hunger still goes down. |
 | `keep` | The player keeps inventory and XP on death. |
 | `quiet` | Creepers and drowned do not start chasing the player. Damage and drops stay normal. |
 
@@ -72,7 +72,7 @@ A true or false setting that you leave out is off. Only `hide-particles` is on w
 | `keep-xp` | Keeps experience and prevents XP drops. |
 | `prevent-hunger` | Stops the hunger bar going down. Eat to refill it. A player at zero food can take starvation damage, unless `protect` is on. |
 | `fill-hunger` | Stops the hunger bar going down and refills it within about five seconds. In Survival, ordinary food needs room in the hunger bar, so while it is full you can only eat special food such as golden apples. Healing gets slower after a while. |
-| `hide-particles` | Hides the swirls of effects on the player, such as from potions and beacons, from everyone. The effects and their icons stay. An invisible player shows no swirls either. On with `protect`, use `false` to show them. Effects that are already hidden stay hidden until they end or are given again. |
+| `hide-particles` | Hides the swirls of potion and beacon effects from everyone, also on an invisible player. This can take five seconds. The effects and icons stay. On with `protect`. With `false`, new effects show swirls again. Once some golden apple hearts are used up, the swirls of that effect stay. |
 | `ignore-hostile-mobs` | Hostile mobs, such as zombies, slimes, endermen and piglins, do not start chasing the player. |
 | `ignore-mobs` | Names more mobs that do not start chasing the player. Use the game's exact names, such as `polar_bear`. `zombie` does not include `drowned` or `husk`. KittenCare refuses the file if a name is unknown. Animals still follow food in your hand. |
 
