@@ -38,7 +38,7 @@ public final class KittenCare extends JavaPlugin implements Listener {
         manager.registerEvents(this, this);
         manager.registerEvents(protection, this);
         manager.registerEvents(new MobOrigins(this), this);
-        getServer().getScheduler().runTaskTimer(this, protection::fillHunger, 1L, 100L);
+        getServer().getScheduler().runTaskTimer(this, protection::refresh, 1L, 100L);
         getServer().getOnlinePlayers().forEach(this::warnAdmin);
     }
 

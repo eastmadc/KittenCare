@@ -130,6 +130,7 @@ class PoliciesTest {
                 assertFalse(profile.fillHunger());
                 assertFalse(profile.protectTamed());
                 assertEquals(profile.protect(), profile.blockPvp());
+                assertEquals(profile.protect(), profile.hideParticles());
             }
             assertNull(defaults.resolve(DIRECT, true, "world", "survival"));
         }
@@ -152,6 +153,14 @@ class PoliciesTest {
         assertFalse(policy.resolve(DIRECT, true, "Home", "survival").preventsHungerLoss(10, 9));
         assertNull(policy.resolve(DIRECT, true, "world", "survival"));
         assertFalse(parse(MIXED).resolve(OTHER, true, "world", "survival").preventsHungerLoss(20, 0));
+    }
+
+    @Test
+    void hidesParticlesWithProtectUnlessSaidOtherwise() {
+        assertTrue(parse(MIXED).permission().hideParticles());
+        assertFalse(parse(MIXED.replace("protect: true", "protect: true\n    hide-particles: false")).permission().hideParticles());
+        assertFalse(parse(MIXED.replace("protect: true", "protect: false")).permission().hideParticles());
+        assertTrue(parse(MIXED.replace("protect: true", "hide-particles: true")).permission().hideParticles());
     }
 
     @Test
@@ -196,7 +205,7 @@ class PoliciesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"fill-hunger", "protect-tamed", "block-pvp"})
+    @ValueSource(strings = {"fill-hunger", "protect-tamed", "block-pvp", "hide-particles"})
     void rejectsQuotedBooleansForOptionalSettings(String key) {
         assertThrows(IllegalArgumentException.class, () -> parse(MIXED + "    " + key + ": 'false'"));
     }

@@ -18,6 +18,7 @@ profiles:
     fill-hunger: false     # Also refill within 100 ticks. Includes prevent-hunger.
     protect-tamed: false   # Not for players who get this profile by permission. Uses the animal's world, even when the owner is offline.
     ignore-hostile-mobs: true # Hostile mobs, including drowned, usually ignore this player.
+    hide-particles: true   # Hide the swirls of potion and beacon effects. The effects and icons stay.
     worlds: []             # All worlds, or list exact Bukkit world names (case-sensitive).
     modes: [survival, adventure]
   keep:
@@ -29,5 +30,5 @@ profiles:
     players: []
     ignore-mobs: [creeper, drowned] # These mobs usually ignore this player. Exact names, such as polar_bear. Damage and drops stay normal.
 # Both ignore settings can be combined. A mob already chasing the player can continue.
-# Omitted flags are false. Omitted modes are survival and adventure.
+# Omitted flags are false, but hide-particles is on with protect. Omitted modes are survival and adventure.
 # Save, run /kittencare reload, then /kittencare status <online-player>.

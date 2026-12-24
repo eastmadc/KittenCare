@@ -62,7 +62,7 @@ For a group, set the top-level `permission-profile` to a profile name, run `/kit
 
 ### Player settings
 
-A true or false setting that you leave out is off.
+A true or false setting that you leave out is off. Only `hide-particles` is on when `protect` is on.
 
 | Setting | Effect |
 | --- | --- |
@@ -72,6 +72,7 @@ A true or false setting that you leave out is off.
 | `keep-xp` | Keeps experience and prevents XP drops. |
 | `prevent-hunger` | Stops the hunger bar going down. Eat to refill it. A player at zero food can take starvation damage, unless `protect` is on. |
 | `fill-hunger` | Stops the hunger bar going down and refills it within about five seconds. In Survival, ordinary food needs room in the hunger bar, so while it is full you can only eat special food such as golden apples. Healing gets slower after a while. |
+| `hide-particles` | Hides the swirls of effects on the player, such as from potions and beacons, from everyone. The effects and their icons stay. An invisible player shows no swirls either. On with `protect`, use `false` to show them. Effects that are already hidden stay hidden until they end or are given again. |
 | `ignore-hostile-mobs` | Hostile mobs, such as zombies, slimes, endermen and piglins, do not start chasing the player. |
 | `ignore-mobs` | Names more mobs that do not start chasing the player. Use the game's exact names, such as `polar_bear`. `zombie` does not include `drowned` or `husk`. KittenCare refuses the file if a name is unknown. Animals still follow food in your hand. |
 

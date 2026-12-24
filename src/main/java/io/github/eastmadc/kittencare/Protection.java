@@ -43,6 +43,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityTargetEvent.TargetReason;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.ExplosionPrimeEvent;
@@ -73,10 +74,34 @@ final class Protection implements Listener {
         this.plugin = plugin;
     }
 
-    void fillHunger() {
+    void refresh() {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             if (needsFood(plugin.profile(player), player.getFoodLevel())) player.setFoodLevel(20);
+            hideParticles(player);
         }
+    }
+
+    // Adding the same effect again changes only its visibility. Time, strength and icon stay.
+    private void hideParticles(Player player) {
+        Profile current = plugin.profile(player);
+        if (current == null || !current.hideParticles()) return;
+        for (PotionEffect effect : player.getActivePotionEffects()) {
+            if (effect.hasParticles() && !refillsHearts(player, effect)) player.addPotionEffect(effect.withParticles(false));
+        }
+    }
+
+    // Minecraft fills the yellow hearts up again when absorption is added again. Used hearts must stay used.
+    private static boolean refillsHearts(Player player, PotionEffect effect) {
+        return player.getAbsorptionAmount() < 4 * (effect.getAmplifier() + 1)
+                && effect.getType().equals(PotionEffectType.ABSORPTION);
+    }
+
+    // The effect is not on the player yet, so hide it one tick later. Beacons add theirs again every few seconds.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEffect(EntityPotionEffectEvent event) {
+        PotionEffect added = event.getNewEffect();
+        if (added == null || !added.hasParticles() || !(event.getEntity() instanceof Player player)) return;
+        plugin.getServer().getScheduler().runTask(plugin, () -> hideParticles(player));
     }
 
     static boolean needsFood(Profile current, int level) {

@@ -71,6 +71,7 @@ import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.EntityEnterBlockEvent;
 import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityTargetEvent.TargetReason;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
@@ -87,12 +88,15 @@ import org.bukkit.event.vehicle.VehicleExitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scoreboard.Team;
 import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 
 class ProtectionTest {
     private static Profile profile(String... settings) {
@@ -1099,6 +1103,50 @@ class ProtectionTest {
     }
 
     @Test
+    void hidesOnlyTheParticlesOfNewAndEarlierEffects() {
+        var plugin = mock(KittenCare.class);
+        var server = mock(Server.class);
+        var scheduler = mock(BukkitScheduler.class);
+        var player = distinctPlayer();
+        var swirls = mock(PotionEffect.class);
+        var quiet = mock(PotionEffect.class);
+        when(plugin.getServer()).thenReturn(server);
+        when(server.getScheduler()).thenReturn(scheduler);
+        doReturn(List.of(player)).when(server).getOnlinePlayers();
+        when(swirls.hasParticles()).thenReturn(true);
+        when(swirls.withParticles(false)).thenReturn(quiet);
+        when(player.getActivePotionEffects()).thenReturn(List.of(swirls, quiet));
+        when(player.getAbsorptionAmount()).thenReturn(4.0); // no used hearts, so the effect type does not matter
+        when(player.getFoodLevel()).thenReturn(20);
+        var listener = new Protection(plugin);
+        var event = mock(EntityPotionEffectEvent.class);
+        when(event.getEntity()).thenReturn(player);
+
+        listener.onEffect(event); // an effect ends
+        when(event.getNewEffect()).thenReturn(quiet);
+        listener.onEffect(event); // the plugin's own change must not start another one
+        verifyNoInteractions(scheduler);
+
+        when(event.getNewEffect()).thenReturn(swirls);
+        listener.onEffect(event);
+        var later = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler).runTask(any(), later.capture());
+        for (var current : new Profile[] {null, profile("block-pvp: true"), profile("protect: true", "hide-particles: false")}) {
+            when(plugin.profile(player)).thenReturn(current);
+            later.getValue().run();
+            listener.refresh();
+        }
+        verify(player, never()).addPotionEffect(any());
+
+        when(plugin.profile(player)).thenReturn(profile("protect: true"));
+        later.getValue().run();
+        verify(player).addPotionEffect(quiet);
+        listener.refresh(); // effects from before the profile
+        verify(player, times(2)).addPotionEffect(quiet);
+        verify(player, never()).removePotionEffect(any());
+    }
+
+    @Test
     void noticesArePerAttackerAndSuppressedHitsDoNotRestartTheTimer() {
         var listener = new Protection(null);
         var attacker = UUID.randomUUID();
@@ -1136,6 +1184,7 @@ class ProtectionTest {
         checkHandler("onAttackPush", EntityPushedByEntityAttackEvent.class, EventPriority.HIGHEST, true);
         checkHandler("onTarget", EntityTargetLivingEntityEvent.class, EventPriority.HIGHEST, true);
         checkHandler("onFoodChange", FoodLevelChangeEvent.class, EventPriority.HIGHEST, true);
+        checkHandler("onEffect", EntityPotionEffectEvent.class, EventPriority.MONITOR, true);
     }
 
     private static void checkHandler(String method, Class<?> event, EventPriority priority, boolean ignoreCancelled)

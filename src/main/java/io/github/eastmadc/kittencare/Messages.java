@@ -131,6 +131,9 @@ final class Messages {
         if (current.fillHunger()) lines.add("Hunger bar stays full.");
         else if (current.preventHunger()) lines.add("Hunger bar won't go down. Eat to refill it.");
         if (direct && current.protectTamed()) lines.add("Tamed animals are protected.");
+        if (current.hideParticles() != current.protect()) {
+            lines.add("Effect particles are " + (current.hideParticles() ? "hidden." : "visible."));
+        }
         return lines;
     }
 }

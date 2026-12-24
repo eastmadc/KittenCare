@@ -29,7 +29,8 @@ record Policies(Map<UUID, Profile> players, Profile permission, Map<UUID, Pet> p
 
     record Profile(String name, boolean protect, boolean keepInventory, boolean keepXp,
                    boolean preventHunger, boolean fillHunger, boolean protectTamed, boolean blockPvp,
-                   boolean ignoreHostiles, Set<String> mobs, Set<String> worlds, Set<String> modes) {
+                   boolean ignoreHostiles, boolean hideParticles, Set<String> mobs, Set<String> worlds,
+                   Set<String> modes) {
         Profile {
             preventHunger = preventHunger || fillHunger;
             blockPvp = blockPvp || protect;
@@ -128,7 +129,7 @@ record Policies(Map<UUID, Profile> players, Profile permission, Map<UUID, Pet> p
             String path = "profiles." + name;
             var values = section(entry.getValue(), path, Set.of("players", "protect", "keep-inventory",
                     "keep-xp", "prevent-hunger", "fill-hunger", "protect-tamed", "block-pvp",
-                    "ignore-hostile-mobs", "ignore-mobs", "worlds", "modes"));
+                    "ignore-hostile-mobs", "hide-particles", "ignore-mobs", "worlds", "modes"));
             var mobs = strings(values, "ignore-mobs", path, Set.of());
             require(mobs.stream().allMatch(isMob), path + ".ignore-mobs contains an unknown mob");
             var modes = strings(values, "modes", path, Set.of("survival", "adventure"));
@@ -136,7 +137,8 @@ record Policies(Map<UUID, Profile> players, Profile permission, Map<UUID, Pet> p
             var profile = new Profile(name, flag(values, "protect", path), flag(values, "keep-inventory", path),
                     flag(values, "keep-xp", path), flag(values, "prevent-hunger", path),
                     flag(values, "fill-hunger", path), flag(values, "protect-tamed", path),
-                    flag(values, "block-pvp", path), flag(values, "ignore-hostile-mobs", path), mobs,
+                    flag(values, "block-pvp", path), flag(values, "ignore-hostile-mobs", path),
+                    flag(values, values.containsKey("hide-particles") ? "hide-particles" : "protect", path), mobs,
                     strings(values, "worlds", path, Set.of()), modes);
             profiles.put(name, profile);
             if (!(values.get("players") instanceof List<?> ids)) {

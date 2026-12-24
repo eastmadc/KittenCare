@@ -29,6 +29,14 @@ class KittenCareTest {
     }
 
     @Test
+    void tellsWhenParticlesDifferFromProtect() {
+        assertEquals(List.of("KittenCare (seen): no damage or death, no PvP", "Effect particles are visible."),
+                status(profile("seen", "protect: true", "hide-particles: false")));
+        assertEquals(List.of("KittenCare (calm): normal damage", "Effect particles are hidden."),
+                status(profile("calm", "hide-particles: true")));
+    }
+
+    @Test
     void listsOnlyTheChosenMobGroups() {
         assertEquals(List.of("KittenCare (quiet): normal damage", "Usually ignored by: creeper, drowned"),
                 status(profile("quiet", "ignore-mobs: [drowned, creeper]")));
