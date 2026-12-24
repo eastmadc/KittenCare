@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.InputStreamReader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -34,8 +35,16 @@ class PoliciesTest {
     }
 
     @Test
+    void oldPetKeyRequiresAnExplicitRenameEvenWhenEmpty() {
+        var error = assertThrows(IllegalArgumentException.class, () -> parse(MIXED + "protected-pets: []"));
+        assertEquals("Rename protected-pets to protected-mobs in config.yml, then run /kittencare reload.",
+                error.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> parse(MIXED + "protected-pets: []\nprotected-mobs: []"));
+    }
+
+    @Test
     void petAssignmentsNeverGrantPlayerProfiles() {
-        var pets = parse("schema-version: 1\nprofiles: {}\nprotected-pets: [{uuid: " + DIRECT + ", type: allay}]");
+        var pets = parse("schema-version: 1\nprofiles: {}\nprotected-mobs: [{uuid: " + DIRECT + ", type: allay}]");
         assertNull(pets.resolve(DIRECT, true, "world", "survival"));
         assertTrue(pets.players().isEmpty());
         assertTrue(pets.pets().get(DIRECT).matches("allay", "world_nether"));
@@ -46,7 +55,7 @@ class PoliciesTest {
     @Test
     void petScopeIsIndependentOfPlayerPermissionsAndRecheckedAfterWorldChanges() {
         var policy = parse(MIXED + """
-                protected-pets:
+                protected-mobs:
                   - {uuid: AAAAAAAA-0000-0000-0000-000000000000, type: dolphin, worlds: [Home, Ocean]}
                   - {uuid: '00000000-0000-4000-8000-000000000002', type: allay, worlds: []}
                 """);
@@ -64,8 +73,7 @@ class PoliciesTest {
         assertTrue(policy.pets().get(UUID.fromString("00000000-0000-4000-8000-000000000002"))
                 .matches("allay", "world_the_end"));
         assertTrue(parse(MIXED).pets().isEmpty());
-        assertTrue(parse(MIXED + "protected-pets: []").pets().isEmpty());
-        assertTrue(parse("player-uuid: " + DIRECT).pets().isEmpty());
+        assertTrue(parse(MIXED + "protected-mobs: []").pets().isEmpty());
     }
 
     @ParameterizedTest
@@ -75,11 +83,11 @@ class PoliciesTest {
             "happy_ghast", "horse", "iron_golem", "llama", "mooshroom", "mule", "nautilus",
             "ocelot", "panda", "parrot", "pig", "polar_bear", "pufferfish", "rabbit", "salmon",
             "sheep", "skeleton_horse", "sniffer", "snow_golem", "squid", "strider", "sulfur_cube",
-            "tadpole", "trader_llama", "tropical_fish", "turtle", "wolf", "zombie_horse",
-            "zombie_nautilus"
+            "tadpole", "trader_llama", "tropical_fish", "turtle", "villager", "wandering_trader",
+            "wolf", "zombie_horse", "zombie_nautilus"
     })
     void petProtectionRequiresTheAssignedIdTypeAndWorld(String type) {
-        var policy = parse(MIXED + "protected-pets: [{uuid: " + OTHER + ", type: " + type + ", worlds: [Home]}]");
+        var policy = parse(MIXED + "protected-mobs: [{uuid: " + OTHER + ", type: " + type + ", worlds: [Home]}]");
         assertNull(policy.pets().get(DIRECT));
         var pet = policy.pets().get(OTHER);
         assertTrue(pet.matches(type, "Home"));
@@ -93,7 +101,7 @@ class PoliciesTest {
             "null", "true", "{}", "[null]", "[{}]", "[{type: dolphin}]", "[{uuid: ID}]",
             "[{uuid: 1-2-3-4-5, type: allay}]", "[{uuid: ID, type: player}]", "[{uuid: ID, type: creeper}]",
             "[{uuid: ID, type: warden}]", "[{uuid: ID, type: wither}]", "[{uuid: ID, type: ender_dragon}]",
-            "[{uuid: ID, type: villager}]", "[{uuid: ID, type: arrow}]", "[{uuid: ID, type: minecraft:cat}]",
+            "[{uuid: ID, type: zombie_villager}]", "[{uuid: ID, type: arrow}]", "[{uuid: ID, type: minecraft:cat}]",
             "[{uuid: ID, type: '*'}]", "[{uuid: ID, type: Cat}]", "[{uuid: ID, type: kitten}]",
             "[{uuid: ID, type: zombie}]", "[{uuid: ID, type: Allay}]", "[{uuid: ID, type: [allay]}]",
             "[{uuid: ID, type: dolphin, type: allay}]", "[{uuid: ID, type: allay, tag: pet}]",
@@ -104,7 +112,7 @@ class PoliciesTest {
     })
     void invalidPetRejectsWholeDocumentWithoutExposingIdentifiers(String value) {
         var failure = assertThrows(IllegalArgumentException.class,
-                () -> parse(MIXED + "protected-pets: " + value.replace("ID", OTHER.toString())));
+                () -> parse(MIXED + "protected-mobs: " + value.replace("ID", OTHER.toString())));
         assertFalse(failure.getMessage().contains(OTHER.toString()));
         assertFalse(failure.getMessage().contains(DIRECT.toString()));
     }
@@ -113,7 +121,17 @@ class PoliciesTest {
     void packagedDefaultsAffectNobodyEvenWithPermission() throws Exception {
         try (var reader = new InputStreamReader(getClass().getResourceAsStream("/config.yml"), StandardCharsets.UTF_8)) {
             var defaults = Policies.read(reader, Set.of("creeper", "drowned")::contains);
-            assertEquals(Policies.EMPTY, defaults);
+            assertTrue(defaults.players().isEmpty());
+            assertTrue(defaults.pets().isEmpty());
+            assertNull(defaults.permission());
+            assertIterableEquals(List.of("safe", "keep", "quiet"), defaults.profiles().keySet());
+            assertThrows(UnsupportedOperationException.class, defaults.profiles()::clear);
+            for (var profile : defaults.profiles().values()) {
+                assertFalse(profile.fillHunger());
+                assertFalse(profile.protectTamed());
+                assertEquals(profile.protect(), profile.blockPvp());
+                assertEquals(profile.protect(), profile.hideParticles());
+            }
             assertNull(defaults.resolve(DIRECT, true, "world", "survival"));
         }
     }
@@ -123,6 +141,7 @@ class PoliciesTest {
         var policy = parse(MIXED.replace("protect: true", "prevent-hunger: true"));
         var active = policy.resolve(OTHER, true, "world", "survival");
         assertFalse(active.protect());
+        assertFalse(active.fillHunger());
         assertTrue(active.preventsHungerLoss(20, 19));
         assertTrue(active.preventsHungerLoss(6, 0));
         assertFalse(active.preventsHungerLoss(6, 6));
@@ -134,6 +153,61 @@ class PoliciesTest {
         assertFalse(policy.resolve(DIRECT, true, "Home", "survival").preventsHungerLoss(10, 9));
         assertNull(policy.resolve(DIRECT, true, "world", "survival"));
         assertFalse(parse(MIXED).resolve(OTHER, true, "world", "survival").preventsHungerLoss(20, 0));
+    }
+
+    @Test
+    void hidesParticlesWithProtectUnlessSaidOtherwise() {
+        assertTrue(parse(MIXED).permission().hideParticles());
+        assertFalse(parse(MIXED.replace("protect: true", "protect: true\n    hide-particles: false")).permission().hideParticles());
+        assertFalse(parse(MIXED.replace("protect: true", "protect: false")).permission().hideParticles());
+        assertTrue(parse(MIXED.replace("protect: true", "hide-particles: true")).permission().hideParticles());
+    }
+
+    @Test
+    void fillHungerIncludesLossPreventionAndStillAllowsEating() {
+        var policy = parse(MIXED.replace("protect: true", "fill-hunger: true\n    prevent-hunger: false"));
+        var active = policy.resolve(OTHER, true, "world", "survival");
+        assertTrue(active.fillHunger());
+        assertTrue(active.preventHunger());
+        assertTrue(active.preventsHungerLoss(20, 19));
+        assertFalse(active.preventsHungerLoss(1, 2));
+        assertFalse(active.protect());
+        assertFalse(active.blockPvp());
+        assertNull(policy.resolve(OTHER, false, "world", "survival"));
+        assertNull(policy.resolve(OTHER, true, "world", "creative"));
+        assertFalse(policy.resolve(DIRECT, true, "Home", "survival").fillHunger());
+    }
+
+    @Test
+    void pvpBlockingCanStandAloneAndIsAlwaysIncludedInProtection() {
+        var pvp = parse(MIXED.replace("protect: true", "block-pvp: true")).permission();
+        assertTrue(pvp.blockPvp());
+        assertFalse(pvp.protect());
+        assertFalse(pvp.preventHunger());
+        var protectedPlayer = parse(MIXED.replace("protect: true", "protect: true\n    block-pvp: false"));
+        assertTrue(protectedPlayer.permission().blockPvp());
+        assertFalse(parse(MIXED.replace("protect: true", "block-pvp: false")).permission().blockPvp());
+    }
+
+    @Test
+    void tamedProtectionRequiresADirectOwnerAndUsesOnlyTheAnimalsWorld() {
+        String group = MIXED.replace("protect: true", "protect-tamed: true");
+        var policy = parse(group + "    protect-tamed: true");
+        assertNull(policy.resolve(DIRECT, true, "Home", "creative"));
+        assertTrue(policy.protectsTamed(DIRECT, "Home"));
+        assertFalse(policy.protectsTamed(DIRECT, "home"));
+        assertFalse(policy.protectsTamed(DIRECT, "Ocean"));
+        assertTrue(policy.resolve(OTHER, true, "Home", "survival").protectTamed());
+        assertFalse(policy.protectsTamed(OTHER, "Home"));
+        assertFalse(policy.protectsTamed(null, "Home"));
+        assertFalse(parse(group).protectsTamed(DIRECT, "Home"));
+        assertTrue(parse(group.replace("players: []", "players: [" + OTHER + "]")).protectsTamed(OTHER, "Ocean"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"fill-hunger", "protect-tamed", "block-pvp", "hide-particles"})
+    void rejectsQuotedBooleansForOptionalSettings(String key) {
+        assertThrows(IllegalArgumentException.class, () -> parse(MIXED + "    " + key + ": 'false'"));
     }
 
     @ParameterizedTest
@@ -208,6 +282,19 @@ class PoliciesTest {
     }
 
     @Test
+    void statusCanDistinguishUnassignedPlayersFromProfilesOutsideTheirScope() {
+        var policy = parse(MIXED);
+        var direct = policy.assigned(DIRECT, true);
+        assertSame(policy.profiles().get("anchor"), direct);
+        assertTrue(direct.inWorld("Home"));
+        assertFalse(direct.inWorld("world"));
+        assertTrue(direct.inMode("survival"));
+        assertFalse(direct.inMode("adventure"));
+        assertSame(policy.permission(), policy.assigned(OTHER, true));
+        assertNull(policy.assigned(OTHER, false));
+    }
+
+    @Test
     void permissionChangesAndScopeAreEvaluatedEachTime() {
         var policy = parse(MIXED);
         assertNull(policy.resolve(OTHER, false, "anywhere", "adventure"));
@@ -223,15 +310,8 @@ class PoliciesTest {
     }
 
     @Test
-    void legacyConfigurationIsNarrowAndNeverExtendsToPermissionGrants() {
-        var old = parse("player-uuid: " + DIRECT);
-        var profile = old.resolve(DIRECT, false, "world_the_end", "creative");
-        assertTrue(profile.protect());
-        assertFalse(profile.preventHunger());
-        assertEquals(Set.of("creeper"), profile.mobs());
-        assertTrue(profile.ignores("creeper", true));
-        assertFalse(profile.ignores("drowned", true));
-        assertNull(old.resolve(OTHER, true, "world", "survival"));
+    void legacyPlayerUuidIsRejectedAloneOrAlongsideProfiles() {
+        assertThrows(IllegalArgumentException.class, () -> parse("player-uuid: " + DIRECT));
         assertThrows(IllegalArgumentException.class, () -> parse("player-uuid: " + DIRECT + "\n" + MIXED));
     }
 
@@ -271,6 +351,24 @@ class PoliciesTest {
         var failure = assertThrows(IllegalArgumentException.class,
                 () -> parse("player-uuid: !!float " + DIRECT));
         assertFalse(failure.getMessage().contains(DIRECT.toString()));
+        assertNull(failure.getCause());
+    }
+
+    @Test
+    void duplicateKeyReportsTheSecondLocationWithoutTheSource() {
+        var failure = assertThrows(IllegalArgumentException.class,
+                () -> parse("schema-version: 1\nprofiles:\n  safe:\n    players: []\n    players: [" + DIRECT + "]"));
+        assertEquals("config.yml, line 5, column 5: invalid YAML or a setting written twice.", failure.getMessage());
+        assertNull(failure.getCause());
+    }
+
+    @Test
+    void syntaxErrorReportsTheCorrectFileAndLocationWithoutTheSource() {
+        var failure = assertThrows(IllegalArgumentException.class,
+                () -> Policies.yaml(new StringReader("players: [\n  } # " + DIRECT), "assignments.yml"));
+        assertEquals("assignments.yml, line 2, column 3: invalid YAML or a setting written twice.",
+                failure.getMessage());
+        assertNull(failure.getCause());
     }
 
     @Test

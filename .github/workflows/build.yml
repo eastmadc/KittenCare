@@ -38,8 +38,8 @@ jobs:
           fi
           sha256sum "$jar" > SHA256SUMS
           if [[ $GITHUB_REF == refs/tags/v1.0.0 ]]; then
-            # Publish only the JAR tested with all 47 pet types on Paper 26.4.1.
-            echo '991513793774fbf7401a74daeeed98def06fe30793d3eb92ac581cb8bd59819a  KittenCare-1.0.0.jar' | sha256sum --check -
+            # Publish only the reviewed JAR.
+            echo '955955fd2d3dc7dc03e0018bd47b290c51e6547282fdf9172c075ca740b1d81f  KittenCare-1.0.0.jar' | sha256sum --check -
             awk '$0 == "## 1.0.0" { show=1; next } /^## / { show=0 } show' ../../CHANGELOG.md > notes.md
             grep -q '[^[:space:]]' notes.md
           fi
@@ -107,7 +107,7 @@ jobs:
           jq -es --arg slug "$HANGAR_PROJECT_SLUG" 'select(length == 1) | .[0] |
             .namespace.owner == "eastmadc" and .namespace.slug == $slug and .name == "KittenCare"' response.json >/dev/null 2>&1
           jq -n --rawfile notes notes.md '{version:"1.0.0", channel:"Release", description:$notes,
-            files:[{platforms:["PAPER"]}], pluginDependencies:{}, platformDependencies:{PAPER:["26.4.1"]}}' > version.json
+            files:[{platforms:["PAPER"]}], pluginDependencies:{}, platformDependencies:{PAPER:["1.21.8","1.21.9","1.21.10","1.21.11","26.1.1","26.1.2","26.2","26.3","26.4","26.4.1"]}}' > version.json
           hangar_request --max-time 120 -H @- "$project/upload" \
             -F 'versionUpload=@version.json;type=application/json' -F 'files=@KittenCare-1.0.0.jar' \
             <<< "Authorization: Bearer $jwt"
@@ -130,7 +130,7 @@ jobs:
         run: |
           sha256sum KittenCare-1.0.0.jar | cmp - SHA256SUMS
           [[ $CURSEFORGE_PROJECT_ID =~ ^[1-9][0-9]*$ && -n $CURSEFORGE_TOKEN ]]
-          [[ $CURSEFORGE_GAME_VERSIONS == 26.4.1 ]]
+          [[ $CURSEFORGE_GAME_VERSIONS == "1.21.8,1.21.9,1.21.10,1.21.11,26.1.1,26.1.2,26.2,26.3,26.4,26.4.1" ]]
           jq -n --rawfile changelog notes.md --arg versions "$CURSEFORGE_GAME_VERSIONS" '
             {changelog:$changelog, changelogType:"markdown", gameVersionNames:($versions|split(",")),
             releaseType:"release"}' > metadata.json

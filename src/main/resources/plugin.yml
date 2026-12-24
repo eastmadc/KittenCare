@@ -1,17 +1,18 @@
 name: KittenCare
 main: io.github.eastmadc.kittencare.KittenCare
 version: '${version}'
-api-version: '26.4.1'
+api-version: '1.21.8'
+loadbefore: [AxGraves]
 author: eastmadc
 description: Optional player protection, mob targeting and death rules for Paper.
 commands:
   kittencare:
-    description: Inspect your active profile. Administrators can reload or check another player.
-    usage: /kittencare status [player] | /kittencare reload
+    description: Check your KittenCare profile. Admins can manage assignments.
+    usage: /kittencare <status|reload|add|remove|protect|unprotect|list>
 permissions:
   kittencare.admin:
-    description: Reload the configuration and inspect other online players.
+    description: Reload settings, inspect online players and manage player and mob assignments.
     default: op
-  kittencare.use:
-    description: Select the configured permission profile when no UUID assignment exists.
+  kittencare.profile:
+    description: Gives the player the profile named in permission-profile. Not needed for commands.
     default: false
