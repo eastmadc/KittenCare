@@ -26,6 +26,7 @@ Use a private, disposable Paper server with synthetic accounts. Keep the world, 
 
 - Start with two synthetic players in Survival. Give only A `prevent-hunger: true`, with `protect` off. Drain saturation, cause exhaustion and compare actual food levels with B. Check falling, unchanged, rising and already-cancelled events. Verify eating still raises a low bar. Check zero food separately for starvation damage.
 - Check status, permission changes, world and mode changes, rejoining, a rejected reload and a successful removal. Confirm that this option alone never fills a partial bar. With only `fill-hunger`, expect 20 food within 100 ticks. Check normal hunger on all packaged profiles.
+- Test `hide-particles` with a potion, a beacon, an infinite effect and a weaker effect under a stronger one. Use up some golden apple hearts before turning it on. They must stay gone.
 
 ## Mob checks
 
