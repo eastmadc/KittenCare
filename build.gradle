@@ -51,5 +51,8 @@ test {
 }
 
 jar {
-    metaInf { from 'LICENSE', 'NOTICE' }
+    metaInf {
+        from 'LICENSE', 'NOTICE'
+        filePermissions { unix('644') } // the same JAR whatever the permissions of the checkout
+    }
 }

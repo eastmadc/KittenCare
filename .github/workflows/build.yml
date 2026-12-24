@@ -39,7 +39,7 @@ jobs:
           sha256sum "$jar" > SHA256SUMS
           if [[ $GITHUB_REF == refs/tags/v1.0.0 ]]; then
             # Publish only the reviewed JAR.
-            echo '708516efb9d71f74fe3c2889fae5dece6b93f5e2f8178fe18cdbc9eb4bbece8f  KittenCare-1.0.0.jar' | sha256sum --check -
+            echo '955955fd2d3dc7dc03e0018bd47b290c51e6547282fdf9172c075ca740b1d81f  KittenCare-1.0.0.jar' | sha256sum --check -
             awk '$0 == "## 1.0.0" { show=1; next } /^## / { show=0 } show' ../../CHANGELOG.md > notes.md
             grep -q '[^[:space:]]' notes.md
           fi
