@@ -31,6 +31,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Server;
@@ -1164,6 +1165,49 @@ class ProtectionTest {
         assertFalse(listener.beginNotice(attacker, DamageCause.ENTITY_SWEEP_ATTACK, 0));
         assertFalse(listener.beginNotice(attacker, DamageCause.THORNS, 0));
         assertTrue(listener.beginNotice(attacker, DamageCause.ENTITY_ATTACK, 0));
+    }
+
+    @Test
+    void voidRescueMovesThePlayerToTheSpawnAndRetriesWhenRefused() {
+        var plugin = mock(KittenCare.class);
+        var server = mock(Server.class);
+        var scheduler = mock(BukkitScheduler.class);
+        var log = mock(Logger.class);
+        var world = mock(World.class);
+        var spawn = new Location(world, 1, 70, 1);
+        var player = distinctPlayer();
+        var hit = mock(EntityDamageEvent.class);
+        when(plugin.getServer()).thenReturn(server);
+        when(plugin.getLogger()).thenReturn(log);
+        when(plugin.profile(player)).thenReturn(profile("protect: true"));
+        when(server.getScheduler()).thenReturn(scheduler);
+        when(world.getMinHeight()).thenReturn(-64);
+        when(player.isOnline()).thenReturn(true);
+        when(player.getWorld()).thenReturn(world);
+        when(player.getRespawnLocation()).thenReturn(spawn);
+        when(hit.getEntity()).thenReturn(player);
+        when(hit.getCause()).thenReturn(DamageCause.VOID);
+
+        new Protection(plugin).onDamage(hit);
+        verify(hit).setCancelled(true);
+        var rescue = ArgumentCaptor.forClass(Runnable.class);
+        verify(scheduler).runTask(any(), rescue.capture());
+
+        when(player.getY()).thenReturn(-64.0);
+        rescue.getValue().run(); // already out of the void
+        verify(player, never()).teleport(spawn);
+
+        when(player.getY()).thenReturn(-65.0);
+        rescue.getValue().run();
+        rescue.getValue().run(); // refused twice: passengers off each time, one warning
+        verify(player, times(2)).eject();
+        verify(log).warning(any(String.class));
+        verify(player, never()).setFallDistance(0);
+
+        when(player.teleport(spawn)).thenReturn(true);
+        rescue.getValue().run();
+        verify(player).setFallDistance(0);
+        verify(player, times(2)).eject();
     }
 
     @Test
