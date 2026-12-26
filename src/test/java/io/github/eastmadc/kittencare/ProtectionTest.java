@@ -1104,6 +1104,38 @@ class ProtectionTest {
     }
 
     @Test
+    void hidingParticlesNeverRestoresSpentAbsorption() {
+        var plugin = mock(KittenCare.class);
+        var server = mock(Server.class);
+        var player = distinctPlayer();
+        var hearts = mock(PotionEffect.class);
+        var quiet = mock(PotionEffect.class);
+        when(plugin.getServer()).thenReturn(server);
+        doReturn(List.of(player)).when(server).getOnlinePlayers();
+        when(plugin.profile(player)).thenReturn(profile("protect: true"));
+        when(player.getActivePotionEffects()).thenReturn(List.of(hearts));
+        when(hearts.hasParticles()).thenReturn(true);
+        when(hearts.getAmplifier()).thenReturn(1);
+        when(hearts.withParticles(false)).thenReturn(quiet);
+        var listener = new Protection(plugin);
+        // A real PotionEffectType needs Paper's registry.
+        try (var types = mockStatic(Protection.class)) {
+            types.when(() -> Protection.isAbsorption(hearts)).thenReturn(true);
+            when(player.getAbsorptionAmount()).thenReturn(7.5, 8.0, 0.0);
+            listener.refresh();
+            verify(player, never()).addPotionEffect(any());
+            listener.refresh();
+            verify(player).addPotionEffect(quiet);
+            listener.refresh();
+            verify(player).addPotionEffect(quiet);
+
+            types.when(() -> Protection.isAbsorption(hearts)).thenReturn(false);
+            listener.refresh();
+            verify(player, times(2)).addPotionEffect(quiet);
+        }
+    }
+
+    @Test
     void hidesOnlyTheParticlesOfNewAndEarlierEffects() {
         var plugin = mock(KittenCare.class);
         var server = mock(Server.class);

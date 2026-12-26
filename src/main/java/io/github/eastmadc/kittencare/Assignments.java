@@ -3,15 +3,11 @@ package io.github.eastmadc.kittencare;
 import io.github.eastmadc.kittencare.Policies.Pet;
 import java.io.IOException;
 import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -25,8 +21,8 @@ final class Assignments {
     private static final String CONFIG = "config.yml";
     private static final String FILE = "assignments.yml";
     private final Path folder;
-    private final byte[] configHash;
-    private final byte[] fileHash;
+    private final String configText;
+    private final String fileText;
     private final Policies config;
     private final Policies effective;
     private final Map<UUID, String> players;
@@ -35,14 +31,14 @@ final class Assignments {
     static Assignments load(Path folder, Predicate<String> isMob) throws IOException {
         String source = read(folder, CONFIG);
         var config = Policies.read(new StringReader(source), isMob);
-        return new Assignments(folder, config, hash(source), read(folder, FILE));
+        return new Assignments(folder, config, source, read(folder, FILE));
     }
 
-    private Assignments(Path folder, Policies config, byte[] configHash, String document) {
+    private Assignments(Path folder, Policies config, String configText, String document) {
         this.folder = folder;
         this.config = config;
-        this.configHash = configHash;
-        fileHash = hash(document);
+        this.configText = configText;
+        fileText = document;
         if (document == null) {
             players = Map.of();
             mobs = Map.of();
@@ -139,8 +135,8 @@ final class Assignments {
     }
 
     void checkUnchanged() throws IOException {
-        if (!Arrays.equals(configHash, hash(read(folder, CONFIG)))) throw new StaleFile(CONFIG);
-        if (!Arrays.equals(fileHash, hash(read(folder, FILE)))) throw new StaleFile(FILE);
+        if (!Objects.equals(configText, read(folder, CONFIG))) throw new StaleFile(CONFIG);
+        if (!Objects.equals(fileText, read(folder, FILE))) throw new StaleFile(FILE);
     }
 
     private Assignments save(Map<UUID, String> names, Map<UUID, Pet> pets) throws IOException {
@@ -161,7 +157,7 @@ final class Assignments {
             try (writer) {
                 writer.append(out).append('\n');
             }
-            var next = new Assignments(folder, config, configHash, Files.readString(temp));
+            var next = new Assignments(folder, config, configText, Files.readString(temp));
             if (!next.players.equals(names) || !next.mobs.equals(pets)) throw invalid("Round trip failed");
             checkUnchanged();
             Files.move(temp, folder.resolve(FILE), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
@@ -188,15 +184,6 @@ final class Assignments {
             return Files.readString(path);
         } catch (IOException e) {
             throw new IOException(file + " could not be read.", e);
-        }
-    }
-
-    private static byte[] hash(String text) {
-        if (text == null) return null;
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            throw new AssertionError(e);
         }
     }
 }

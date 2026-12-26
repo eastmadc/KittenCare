@@ -93,7 +93,11 @@ final class Protection implements Listener {
     // Minecraft fills the yellow hearts up again when absorption is added again. Used hearts must stay used.
     private static boolean refillsHearts(Player player, PotionEffect effect) {
         return player.getAbsorptionAmount() < 4 * (effect.getAmplifier() + 1)
-                && effect.getType().equals(PotionEffectType.ABSORPTION);
+                && isAbsorption(effect);
+    }
+
+    static boolean isAbsorption(PotionEffect effect) {
+        return effect.getType().equals(PotionEffectType.ABSORPTION);
     }
 
     // The effect is not on the player yet, so hide it one tick later. Beacons add theirs again every few seconds.
