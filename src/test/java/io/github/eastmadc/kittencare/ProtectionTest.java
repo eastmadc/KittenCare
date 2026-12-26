@@ -97,6 +97,8 @@ import org.bukkit.scoreboard.Team;
 import org.bukkit.util.BoundingBox;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 class ProtectionTest {
@@ -1103,8 +1105,9 @@ class ProtectionTest {
         assertFalse(Protection.blocksMobDamage(DamageCause.VOID, true));
     }
 
-    @Test
-    void hidingParticlesNeverRestoresSpentAbsorption() {
+    @ParameterizedTest
+    @CsvSource({"0, 4.0", "1, 8.0"})
+    void hidingParticlesNeverRestoresSpentAbsorption(int amplifier, double full) {
         var plugin = mock(KittenCare.class);
         var server = mock(Server.class);
         var player = distinctPlayer();
@@ -1115,13 +1118,14 @@ class ProtectionTest {
         when(plugin.profile(player)).thenReturn(profile("protect: true"));
         when(player.getActivePotionEffects()).thenReturn(List.of(hearts));
         when(hearts.hasParticles()).thenReturn(true);
-        when(hearts.getAmplifier()).thenReturn(1);
+        when(hearts.getAmplifier()).thenReturn(amplifier);
         when(hearts.withParticles(false)).thenReturn(quiet);
         var listener = new Protection(plugin);
         // A real PotionEffectType needs Paper's registry.
+        // refillsHearts must stay private so the static mock runs the real amount check.
         try (var types = mockStatic(Protection.class)) {
             types.when(() -> Protection.isAbsorption(hearts)).thenReturn(true);
-            when(player.getAbsorptionAmount()).thenReturn(7.5, 8.0, 0.0);
+            when(player.getAbsorptionAmount()).thenReturn(full - 0.5, full, 0.0);
             listener.refresh();
             verify(player, never()).addPotionEffect(any());
             listener.refresh();
