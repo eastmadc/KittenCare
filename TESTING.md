@@ -59,6 +59,9 @@ Use a private, disposable Paper server with synthetic accounts. Keep the world, 
 
 ## Commands and recovery
 
+- An admin in the game checks a visible cat twice with `/kittencare check`. Compare both files byte for byte and hit the cat again. Try a second cat, an offline owner, both forms of protection together, an excluded world, a mismatched type in each file, a blocked view, a rejected reload and a replacement bee or frog. Check that the command distinguishes the world from the type and suggests re-running protect only for a stale command entry on a supported mob. Only a manual listing should show its saved UUID. Check console and ordinary players cannot inspect mobs.
+- Have two players try buckets and shears. Only the one refused should get a message. Repeat within three seconds, switch tools and try a blocked hit. Check a second player still gets a message. Try again after the pause, with a dispenser, and after another plugin has already stopped the event.
+
 - Test an admin, console, RCON and a permitted Paper command sender. Deny admin operations to ordinary players, command blocks and command minecarts. Check Tab completion, hidden players, blocked sightlines and mob removal by UUID after unloading. Confirm `protect` corrects a command entry with an outdated type.
 - Test known offline and unknown names. With the name cache empty, remove an old assignment by UUID. For an online player with only the permission profile, check `remove` still explains that grant. Verify the effect of a wildcard permission.
 - Rename a profile in use. Reload should refuse, name the missing profile, retain the old settings and block edits. Restart with that error. Confirm the log, admin commands and admin join warning say protection is off. An ordinary player's status should say only that it is off. Restore the profile and reload. Verify chat components for filenames and permissions carry no clickable links.

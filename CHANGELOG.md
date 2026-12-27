@@ -1,5 +1,12 @@
 # Changes
 
+## 1.1.0
+
+- Admins can look at a mob and run `/kittencare check` to see what protects it here and why. Nothing changes.
+- If KittenCare blocks your bucket or shears, you'll see why above your hotbar.
+
+No settings changed. Small clean-up inside.
+
 ## 1.0.0
 
 KittenCare for Paper 1.21.8 through 1.21.11 and 26.1.1 through 26.4.1. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Tested on Paper, Purpur and Leaf. Other servers based on Paper may work, but are not tested. Install it on the server. Players need no client mod. Nobody starts protected.

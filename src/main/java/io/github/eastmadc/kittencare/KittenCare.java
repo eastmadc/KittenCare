@@ -12,7 +12,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Tameable;
 import org.bukkit.entity.minecart.CommandMinecart;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -151,10 +150,10 @@ public final class KittenCare extends JavaPlugin implements Listener {
                     if (player == null || !visible(sender, player)) sender.sendPlainMessage(Messages.NO_ONLINE);
                     else status(sender, player, true);
                 }
+                case "check" -> checkMob(sender);
                 case "list" -> Messages.list(policies(), this::listedName)
                         .forEach(sender::sendPlainMessage);
-                case "" -> sender.sendPlainMessage(Messages.USAGE);
-                default -> {
+                case "add", "remove", "protect", "unprotect" -> {
                     if (problem != null) {
                         sender.sendPlainMessage(Messages.RELOAD_FIRST);
                         return true;
@@ -163,6 +162,7 @@ public final class KittenCare extends JavaPlugin implements Listener {
                     if (action.equals("add") || action.equals("remove")) assignPlayer(sender, args);
                     else assignMob(sender, args);
                 }
+                default -> sender.sendPlainMessage(Messages.USAGE);
             }
         } catch (Assignments.StaleFile drift) {
             sender.sendPlainMessage(drift.getMessage());
@@ -227,6 +227,26 @@ public final class KittenCare extends JavaPlugin implements Listener {
         }
     }
 
+    private static Mob targetMob(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendPlainMessage(Messages.IN_GAME);
+            return null;
+        }
+        var target = player.getTargetEntity(5, false);
+        if (target instanceof Mob mob && mob.isValid() && !mob.isDead() && player.canSee(mob)) return mob;
+        sender.sendPlainMessage(Messages.AIM);
+        return null;
+    }
+
+    private void checkMob(CommandSender sender) {
+        Mob mob = targetMob(sender);
+        if (mob == null) return;
+        UUID id = MobOrigins.assignmentId(mob, policies());
+        var care = Protection.coverage(policies(), mob, id);
+        sender.sendPlainMessage(Messages.check(mob.getType().name().toLowerCase(Locale.ROOT), care,
+                assignments.configuredMob(id) ? id : null));
+    }
+
     private void assignMob(CommandSender sender, String[] args) throws IOException {
         if (args.length == 2) {
             UUID id = Commands.id(args[1]);
@@ -239,15 +259,8 @@ public final class KittenCare extends JavaPlugin implements Listener {
             }
             return;
         }
-        if (!(sender instanceof Player player)) {
-            sender.sendPlainMessage(Messages.IN_GAME);
-            return;
-        }
-        var target = player.getTargetEntity(5, false);
-        if (!(target instanceof Mob mob) || !mob.isValid() || mob.isDead() || !player.canSee(mob)) {
-            sender.sendPlainMessage(Messages.AIM);
-            return;
-        }
+        Mob mob = targetMob(sender);
+        if (mob == null) return;
         UUID id = MobOrigins.assignmentId(mob, policies());
         String type = mob.getType().name().toLowerCase(Locale.ROOT);
         boolean protect = args[0].equalsIgnoreCase("protect");
@@ -260,9 +273,8 @@ public final class KittenCare extends JavaPlugin implements Listener {
             // An adult frog still refers to its original tadpole entry. Keep that type on repeat protect.
             String entryType = id.equals(mob.getUniqueId()) ? type : previous.type();
             boolean listed = previous != null && (!protect || previous.type().equals(entryType));
+            boolean owner = Protection.coverage(policies(), mob, id).byOwner();
             assignments = assignments.mob(id, protect ? entryType : null);
-            boolean owner = mob instanceof Tameable pet && pet.isTamed()
-                    && policies().protectsTamed(pet.getOwnerUniqueId(), mob.getWorld().getName());
             sender.sendPlainMessage(Messages.mob(type, listed, protect, owner));
         }
     }

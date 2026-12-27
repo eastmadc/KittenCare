@@ -530,6 +530,9 @@ class ProtectionTest {
         when(frog.getUniqueId()).thenReturn(UUID.randomUUID());
         when(frog.getType()).thenReturn(EntityType.FROG);
         when(frog.isValid()).thenReturn(true);
+        var world = mock(World.class);
+        when(world.getName()).thenReturn("farm");
+        when(frog.getWorld()).thenReturn(world);
         remember(dataFor(frog), id.toString());
         when(admin.canSee(frog)).thenReturn(true);
         when(admin.getTargetEntity(5, false)).thenReturn(frog);
@@ -686,8 +689,51 @@ class ProtectionTest {
     private static PlayerBucketEntityEvent bucket(Protection listener, Mob mob) {
         var event = mock(PlayerBucketEntityEvent.class);
         when(event.getEntity()).thenReturn(mob);
+        doReturn(distinctPlayer()).when(event).getPlayer();
         listener.onBucket(event);
         return event;
+    }
+
+    @Test
+    void onlyTheClickingPlayerGetsOneNoticeAcrossBothTools() {
+        var mob = mock(MushroomCow.class);
+        var plugin = withListedMob(mob, EntityType.MOOSHROOM);
+        var listener = new Protection(plugin);
+        var first = distinctPlayer();
+        var second = distinctPlayer();
+        var hand = mock(PlayerShearEntityEvent.class);
+        when(hand.getEntity()).thenReturn(mob);
+        when(hand.getPlayer()).thenReturn(first);
+        listener.onPlayerShear(hand);
+        listener.onPlayerShear(hand);
+        verify(hand, times(2)).setCancelled(true);
+        verify(first).sendActionBar(Component.text("KittenCare protects this mooshroom from shears."));
+
+        var animal = mock(Axolotl.class);
+        var active = withListedMob(animal, EntityType.AXOLOTL).policies();
+        when(plugin.policies()).thenReturn(active);
+        var bucket = mock(PlayerBucketEntityEvent.class);
+        when(bucket.getEntity()).thenReturn(animal);
+        when(bucket.getPlayer()).thenReturn(first, second);
+        listener.onBucket(bucket);
+        listener.onBucket(bucket);
+        verify(bucket, times(2)).setCancelled(true);
+        verify(first, never()).sendActionBar(Component.text("KittenCare protects this mob from buckets."));
+        verify(second).sendActionBar(Component.text("KittenCare protects this mob from buckets."));
+    }
+
+    @Test
+    void ordinaryToolUseStaysQuiet() {
+        var mob = mock(MushroomCow.class);
+        var listener = new Protection(withListedMob(mob, EntityType.MOOSHROOM));
+        when(mob.getWorld().getName()).thenReturn("town");
+        var hand = mock(PlayerShearEntityEvent.class);
+        when(hand.getEntity()).thenReturn(mob);
+        listener.onPlayerShear(hand);
+        verify(hand, never()).getPlayer();
+        var animal = mock(Axolotl.class);
+        when(animal.getUniqueId()).thenReturn(UUID.randomUUID());
+        verify(bucket(listener, animal), never()).getPlayer();
     }
 
     @Test
@@ -710,6 +756,7 @@ class ProtectionTest {
         var listener = new Protection(withListedMob(cod, EntityType.COD));
         var event = mock(PlayerBucketFishEvent.class);
         when(event.getEntity()).thenReturn(cod);
+        doReturn(distinctPlayer()).when(event).getPlayer();
         listener.onBucket(event);
         verify(event).setCancelled(true);
     }
@@ -717,6 +764,7 @@ class ProtectionTest {
     private static void checkShearing(Protection listener, Mob mob, boolean blocked) {
         var hand = mock(PlayerShearEntityEvent.class);
         when(hand.getEntity()).thenReturn(mob);
+        doReturn(distinctPlayer()).when(hand).getPlayer();
         listener.onPlayerShear(hand);
         var dispenser = mock(BlockShearEntityEvent.class);
         when(dispenser.getEntity()).thenReturn(mob);
@@ -1088,12 +1136,12 @@ class ProtectionTest {
                 """.formatted(owner);
         var policies = Policies.read(new StringReader(config), type -> true);
         var listed = new Pet("wolf", Set.of("farm"));
-        assertTrue(Protection.protectsMob(policies, null, owner, "cat", "garden"));
-        assertTrue(Protection.protectsMob(policies, listed, owner, "wolf", "garden"));
-        assertFalse(Protection.protectsMob(policies, listed, UUID.randomUUID(), "wolf", "garden"));
-        assertFalse(Protection.protectsMob(policies, null, owner, "cat", "farm"));
-        assertTrue(Protection.protectsMob(policies, listed, null, "wolf", "farm"));
-        assertFalse(Protection.protectsMob(policies, listed, null, "cat", "farm"));
+        assertTrue(Protection.coverage(policies, null, owner, "cat", "garden").active());
+        assertTrue(Protection.coverage(policies, listed, owner, "wolf", "garden").active());
+        assertFalse(Protection.coverage(policies, listed, UUID.randomUUID(), "wolf", "garden").active());
+        assertFalse(Protection.coverage(policies, null, owner, "cat", "farm").active());
+        assertTrue(Protection.coverage(policies, listed, null, "wolf", "farm").active());
+        assertFalse(Protection.coverage(policies, listed, null, "cat", "farm").active());
         assertFalse(policies.players().get(owner).blockPvp());
     }
 
@@ -1184,23 +1232,33 @@ class ProtectionTest {
     }
 
     @Test
-    void noticesArePerAttackerAndSuppressedHitsDoNotRestartTheTimer() {
+    void noticesArePerPlayerAndSuppressedHitsDoNotRestartTheTimer() {
         var listener = new Protection(null);
         var attacker = UUID.randomUUID();
-        assertTrue(listener.beginNotice(attacker, DamageCause.ENTITY_ATTACK, 0));
-        assertFalse(listener.beginNotice(attacker, DamageCause.ENTITY_ATTACK, 0));
-        assertTrue(listener.beginNotice(UUID.randomUUID(), DamageCause.ENTITY_ATTACK, 0));
-        assertFalse(listener.beginNotice(attacker, DamageCause.PROJECTILE, 2_999_999_999L));
-        assertTrue(listener.beginNotice(attacker, DamageCause.PROJECTILE, 3_000_000_000L));
+        assertTrue(listener.beginNotice(attacker, 0));
+        assertFalse(listener.beginNotice(attacker, 0));
+        assertTrue(listener.beginNotice(UUID.randomUUID(), 0));
+        assertFalse(listener.beginNotice(attacker, 2_999_999_999L));
+        assertTrue(listener.beginNotice(attacker, 3_000_000_000L));
     }
 
     @Test
     void sweepsAndThornsNeverNotifyOrConsumeTheCooldown() {
-        var listener = new Protection(null);
-        var attacker = UUID.randomUUID();
-        assertFalse(listener.beginNotice(attacker, DamageCause.ENTITY_SWEEP_ATTACK, 0));
-        assertFalse(listener.beginNotice(attacker, DamageCause.THORNS, 0));
-        assertTrue(listener.beginNotice(attacker, DamageCause.ENTITY_ATTACK, 0));
+        var mob = mock(Mob.class);
+        var listener = new Protection(withListedMob(mob, EntityType.CAT));
+        var attacker = distinctPlayer();
+        when(attacker.isOnline()).thenReturn(true);
+        var source = mock(DamageSource.class);
+        when(source.getCausingEntity()).thenReturn(attacker);
+        var hit = mock(EntityDamageByEntityEvent.class);
+        when(hit.getDamageSource()).thenReturn(source);
+        when(hit.getEntity()).thenReturn(mob);
+        when(hit.getCause()).thenReturn(DamageCause.ENTITY_SWEEP_ATTACK, DamageCause.THORNS, DamageCause.ENTITY_ATTACK);
+        listener.onDamage(hit);
+        listener.onDamage(hit);
+        verify(attacker, never()).sendActionBar(any(Component.class));
+        listener.onDamage(hit);
+        verify(attacker).sendActionBar(Component.text(Messages.BLOCKED_HIT));
     }
 
     @Test

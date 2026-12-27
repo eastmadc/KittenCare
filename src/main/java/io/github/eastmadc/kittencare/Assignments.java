@@ -97,7 +97,11 @@ final class Assignments {
     }
 
     boolean configured(UUID id) {
-        return config.players().containsKey(id) || config.pets().containsKey(id);
+        return config.players().containsKey(id) || configuredMob(id);
+    }
+
+    boolean configuredMob(UUID id) {
+        return config.pets().containsKey(id);
     }
 
     private static IllegalArgumentException invalid(String reason) {

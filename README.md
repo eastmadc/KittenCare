@@ -15,7 +15,7 @@ Tested on Paper, Purpur and Leaf. Other servers based on Paper may work, but are
 1. Download the JAR from the [releases page](https://github.com/eastmadc/KittenCare/releases). With the server stopped, put one KittenCare JAR in `plugins`. Start Paper and let the player join.
 2. You need to be an operator or have the permission `kittencare.admin`. The protected player needs no permission.
 3. Run `/kittencare add Emma safe`. When Emma is online, check with `/kittencare status Emma`. Use the player's exact name on your server. A Bedrock name can start with an extra character, such as `.Emma`.
-4. To protect Emma's dog too, stand within five blocks with a clear view, aim at the dog and run `/kittencare protect`. Check `/kittencare list`.
+4. To protect Emma's dog too, stand within five blocks with a clear view, aim at the dog and run `/kittencare protect`. Keep looking at the dog and run `/kittencare check` to see what protects it.
 
 To undo both changes, run `/kittencare remove Emma` and aim at the dog for `/kittencare unprotect`. Each works independently.
 
@@ -34,6 +34,7 @@ Anyone can check their own settings with `/kittencare status`. The commands belo
 | `add <name> <profile>` | Add a player or move them to another profile. The player must have joined this server before. If a Bedrock player links a Java account later, check `status`. If it shows no profile, run `add` again with the name shown then. |
 | `remove <name>` or `remove <UUID>` | Remove a command assignment. Use the UUID from `list` if the name is missing. A group profile may apply again. |
 | `status <name>` | Check an online player's active settings or why their profile doesn't apply. |
+| `check` | Look at a mob within five blocks to see what protects it here. Only you see the answer. It flags a wrong mob type or an excluded world. For a manual entry, it includes the UUID to look up in `config.yml`. |
 | `protect` or `unprotect` | Protect or unprotect the mob you are looking at. A mob protected this way is protected in every world. |
 | `unprotect <UUID>` | Remove a missing mob's entry, even from the console. |
 | `list` | Show added players, the group profile and each protected mob. It does not show group members or tamed animals covered by `protect-tamed`. |
@@ -72,7 +73,7 @@ A true or false setting that you leave out is off. Only `hide-particles` is on w
 | `keep-xp` | Keeps experience and prevents XP drops. |
 | `prevent-hunger` | Stops the hunger bar going down. Eat to refill it. A player at zero food can take starvation damage, unless `protect` is on. |
 | `fill-hunger` | Stops the hunger bar going down and refills it within about five seconds. In Survival, ordinary food needs room in the hunger bar, so while it is full you can only eat special food such as golden apples. Healing gets slower after a while. |
-| `hide-particles` | Hides the swirls of potion and beacon effects from everyone, also on an invisible player. This can take five seconds. The effects and icons stay. On with `protect`. With `false`, new effects show swirls again. Once some golden apple hearts are used up, the swirls of that effect stay. |
+| `hide-particles` | Hides the swirls of potion and beacon effects from everyone, also on an invisible player. This can take five seconds. The effects and icons stay. On with `protect`. With `false`, new effects show swirls again. If you've used any yellow Absorption hearts, KittenCare leaves that effect's swirls alone so you don't get the hearts back. |
 | `ignore-hostile-mobs` | Hostile mobs, such as zombies, slimes, endermen and piglins, do not start chasing the player. |
 | `ignore-mobs` | Names more mobs that do not start chasing the player. Use the game's exact names, such as `polar_bear`. `zombie` does not include `drowned` or `husk`. KittenCare refuses the file if a name is unknown. Animals still follow food in your hand. |
 
@@ -128,7 +129,7 @@ protected-mobs:
 Check the UUID and exact type. `list` and `reload` also count mobs that no longer exist. Protection goes with a bee into its hive and out again, and with a tadpole to its frog. `list` still shows the old UUID, and `tadpole` for the frog. To unprotect it, aim at the mob, or run `unprotect` with that UUID. Protect a mob again if its UUID or type changes in another way.
 
 - A protected mob takes no damage from monsters, falls, fire, drowning or players, even in Creative. Players cannot knock it back with a wind charge, a spear or a mace without Wind Burst, but can still ride, lead or take it. A protected copper golem does not become a statue. Riders and mounts need separate protection.
-- Nobody, admins included, can pick up a protected mob with a bucket or shear a protected mooshroom. KittenCare shows no message. Unprotect the mob first and protect it again afterwards.
+- Nobody, admins included, can pick up a protected mob with a bucket or shear a protected mooshroom. A short message above your hotbar explains why. This and blocked hits share a three-second pause between messages. Unprotect the mob first and protect it again afterwards.
 - A protected mob and players cannot hurt each other, no matter who owns it. It still fights monsters and other mobs. If its owner attacks another player's unprotected mob, it can join in. Want a guard against players? Leave that mob unprotected.
 - The ender dragon does not knock back a protected mob, but nothing rescues it from the void. Void damage, `/kill`, direct health changes and despawning can still remove mobs. A name tag stops despawning.
 - A protected sulfur cube holding TNT does not explode. Its fuse burns down and goes out. On a powered block it lights again. Cut the power and wait for the fuse before you shear the TNT out. A lit protected sulfur cube is lost if the game rule for TNT explosions is off when its fuse ends.
@@ -139,7 +140,7 @@ Check the UUID and exact type. `list` and `reload` also count mobs that no longe
 
 Back up the JAR, `config.yml` and `assignments.yml` together. Commands save to `assignments.yml`. KittenCare writes this file itself. It must be a normal file, not a link.
 
-Change manual entries in `config.yml` and reload before using commands to edit assignments. Manual entries take priority. Removing one can reveal an older command assignment. To rename a profile, add it under the new name and reload. Move its players with `add` and change `permission-profile` if it uses the old name. Then delete the old profile and reload.
+After editing `config.yml`, run `/kittencare reload` before changing assignments by command. Do this even if you only changed a comment. Manual entries take priority. Removing one can reveal an older command assignment. To rename a profile, add it under the new name and reload. Move its players with `add` and change `permission-profile` if it uses the old name. Then delete the old profile and reload.
 
 **If reload fails, fix the file and reload before restarting.** Only a running server keeps the previous settings. If either file has a mistake at startup, no player and no mob is protected. Admins see the reason on join and in the log. Restore any missing profile under its original name. Check the counts after reload. If `assignments.yml` is missing, KittenCare loads without command entries. Restore it from backup and reload.
 
