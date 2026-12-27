@@ -2,10 +2,12 @@
 
 ## 1.1.0
 
-- Admins can look at a mob and run `/kittencare check` to see what protects it here and why. Nothing changes.
+- Admins can look at a mob and run `/kittencare check` to see whether it's protected here and what protects it. The command changes nothing.
 - If KittenCare blocks your bucket or shears, you'll see why above your hotbar.
 
-No settings changed. Small clean-up inside.
+No settings changed.
+
+To update, stop the server, move the old KittenCare JAR out of `plugins`, add the new one and start again.
 
 ## 1.0.0
 

@@ -10,6 +10,8 @@ Tested on Paper, Purpur and Leaf. Other servers based on Paper may work, but are
 
 **NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.**
 
+To update, stop the server, move the old KittenCare JAR out of `plugins`, add the new one and start again.
+
 ## Protect a player and their dog
 
 1. Download the JAR from the [releases page](https://github.com/eastmadc/KittenCare/releases). With the server stopped, put one KittenCare JAR in `plugins`. Start Paper and let the player join.
@@ -34,7 +36,7 @@ Anyone can check their own settings with `/kittencare status`. The commands belo
 | `add <name> <profile>` | Add a player or move them to another profile. The player must have joined this server before. If a Bedrock player links a Java account later, check `status`. If it shows no profile, run `add` again with the name shown then. |
 | `remove <name>` or `remove <UUID>` | Remove a command assignment. Use the UUID from `list` if the name is missing. A group profile may apply again. |
 | `status <name>` | Check an online player's active settings or why their profile doesn't apply. |
-| `check` | Look at a mob within five blocks to see what protects it here. Only you see the answer. It flags a wrong mob type or an excluded world. For a manual entry, it includes the UUID to look up in `config.yml`. |
+| `check` | Look at a mob within five blocks to see what protects it here. Only you see the answer. It flags a wrong mob type. For a mob listed in `config.yml`, it shows the UUID and whether that entry excludes this world. |
 | `protect` or `unprotect` | Protect or unprotect the mob you are looking at. A mob protected this way is protected in every world. |
 | `unprotect <UUID>` | Remove a missing mob's entry, even from the console. |
 | `list` | Show added players, the group profile and each protected mob. It does not show group members or tamed animals covered by `protect-tamed`. |
@@ -131,14 +133,14 @@ Check the UUID and exact type. `list` and `reload` also count mobs that no longe
 - A protected mob takes no damage from monsters, falls, fire, drowning or players, even in Creative. Players cannot knock it back with a wind charge, a spear or a mace without Wind Burst, but can still ride, lead or take it. A protected copper golem does not become a statue. Riders and mounts need separate protection.
 - Nobody, admins included, can pick up a protected mob with a bucket or shear a protected mooshroom. A short message above your hotbar explains why. This and blocked hits share a three-second pause between messages. Unprotect the mob first and protect it again afterwards.
 - A protected mob and players cannot hurt each other, no matter who owns it. It still fights monsters and other mobs. If its owner attacks another player's unprotected mob, it can join in. Want a guard against players? Leave that mob unprotected.
-- The ender dragon does not knock back a protected mob, but nothing rescues it from the void. Void damage, `/kill`, direct health changes and despawning can still remove mobs. A name tag stops despawning.
+- The ender dragon does not knock back a protected mob, but nothing rescues it from the void. Void damage, `/kill`, direct health changes and despawning can still remove mobs. A name tag helps with ordinary despawning. Wandering traders still leave when their time runs out.
 - A protected sulfur cube holding TNT does not explode. Its fuse burns down and goes out. On a powered block it lights again. Cut the power and wait for the fuse before you shear the TNT out. A lit protected sulfur cube is lost if the game rule for TNT explosions is off when its fuse ends.
 - Lightning does not turn a protected villager into a witch or a protected pig into a zombified piglin. It can still destroy a boat or minecart carrying them, or change the colour of a protected mooshroom.
 - A player on `safe` can still hit unprotected villagers, which raises their prices. KittenCare blocks hits on a protected villager, including zombie attacks.
 
 ## Files and recovery
 
-Back up the JAR, `config.yml` and `assignments.yml` together. Commands save to `assignments.yml`. KittenCare writes this file itself. It must be a normal file, not a link.
+Back up the JAR, `config.yml` and `assignments.yml` together. Commands save to `assignments.yml`. KittenCare writes this file itself. It must be a normal file, not a link. KittenCare also stores player UUIDs on their projectiles and lingering potion clouds, and the original mob UUID on listed bees entering a hive and frogs that grew from listed tadpoles.
 
 After editing `config.yml`, run `/kittencare reload` before changing assignments by command. Do this even if you only changed a comment. Manual entries take priority. Removing one can reveal an older command assignment. To rename a profile, add it under the new name and reload. Move its players with `add` and change `permission-profile` if it uses the old name. Then delete the old profile and reload.
 
