@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 
 final class Commands {
     private static final List<String> ADMIN = List.of("add", "remove", "protect", "unprotect",
-            "list", "status", "reload");
+            "check", "list", "status", "reload");
 
     private Commands() {}
 
@@ -18,7 +18,7 @@ final class Commands {
         boolean valid = switch (verb) {
             case "add" -> args.length == 3;
             case "status", "remove" -> args.length == 2;
-            case "protect", "list", "reload" -> args.length == 1;
+            case "protect", "check", "list", "reload" -> args.length == 1;
             case "unprotect" -> args.length <= 2;
             default -> false;
         };

@@ -183,6 +183,22 @@ class AssignmentsTest {
     }
 
     @Test
+    void aCommentOnlyEditStillBelongsToTheOperator() throws IOException {
+        var saved = load().player(A, "safe");
+        String text = Files.readString(file);
+        String edited = text + "# manual note\n";
+        Files.writeString(file, edited);
+        assertThrows(Assignments.StaleFile.class, () -> saved.mob(B, "wolf"));
+        assertEquals(edited, Files.readString(file));
+
+        Files.writeString(file, text);
+        saved.checkUnchanged();
+        Files.writeString(config, CONFIG + "# manual note\n");
+        assertThrows(Assignments.StaleFile.class, () -> saved.mob(B, "wolf"));
+        assertEquals(text, Files.readString(file));
+    }
+
+    @Test
     void staleWriterNeverOverwritesNewChangedOrMissingAssignments() throws IOException {
         var start = load();
         var saved = start.player(A, "safe");

@@ -93,7 +93,11 @@ final class Protection implements Listener {
     // Minecraft fills the yellow hearts up again when absorption is added again. Used hearts must stay used.
     private static boolean refillsHearts(Player player, PotionEffect effect) {
         return player.getAbsorptionAmount() < 4 * (effect.getAmplifier() + 1)
-                && effect.getType().equals(PotionEffectType.ABSORPTION);
+                && isAbsorption(effect);
+    }
+
+    static boolean isAbsorption(PotionEffect effect) {
+        return effect.getType().equals(PotionEffectType.ABSORPTION);
     }
 
     // The effect is not on the player yet, so hide it one tick later. Beacons add theirs again every few seconds.
@@ -158,12 +162,16 @@ final class Protection implements Listener {
     // Releasing a bucketed mob can give it a new UUID and silently drop its protection.
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBucket(PlayerBucketEntityEvent event) {
-        if (protectsMob(event.getEntity())) event.setCancelled(true);
+        if (!protectsMob(event.getEntity())) return;
+        event.setCancelled(true);
+        notice(event.getPlayer(), Messages.BLOCKED_BUCKET);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerShear(PlayerShearEntityEvent event) {
-        if (blocksShearing(event.getEntity())) event.setCancelled(true);
+        if (!blocksShearing(event.getEntity())) return;
+        event.setCancelled(true);
+        notice(event.getPlayer(), Messages.BLOCKED_SHEARS);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -414,8 +422,9 @@ final class Protection implements Listener {
             if (!blocksPlayerDamage(plugin.profile(victim), outgoing, attacker != null)) return;
         }
         event.setCancelled(true);
-        if (attacker != null && attacker.isOnline() && beginNotice(attacker.getUniqueId(), cause, System.nanoTime())) {
-            attacker.sendActionBar(Component.text(Messages.BLOCKED_HIT));
+        if (attacker != null && attacker.isOnline()
+                && cause != DamageCause.ENTITY_SWEEP_ATTACK && cause != DamageCause.THORNS) {
+            notice(attacker, Messages.BLOCKED_HIT);
         }
     }
 
@@ -431,23 +440,35 @@ final class Protection implements Listener {
     private boolean protectsMob(Entity entity) {
         if (!(entity instanceof Mob mob)) return false;
         var policies = plugin.policies();
-        UUID id = MobOrigins.assignmentId(mob, policies);
+        return coverage(policies, mob, MobOrigins.assignmentId(mob, policies)).active();
+    }
+
+    record Coverage(boolean byListing, boolean byOwner, boolean wrongType) {
+        boolean active() { return byListing || byOwner; }
+    }
+
+    static Coverage coverage(Policies policies, Mob mob, UUID id) {
         var listed = policies.pets().get(id);
-        UUID owner = entity instanceof Tameable animal && animal.isTamed() ? animal.getOwnerUniqueId() : null;
-        if (listed == null && owner == null) return false;
+        UUID owner = mob instanceof Tameable animal && animal.isTamed() ? animal.getOwnerUniqueId() : null;
+        if (listed == null && owner == null) return new Coverage(false, false, false);
         String type = id.equals(mob.getUniqueId()) ? mob.getType().name().toLowerCase(Locale.ROOT) : listed.type();
-        return protectsMob(policies, listed, owner, type, mob.getWorld().getName());
+        return coverage(policies, listed, owner, type, mob.getWorld().getName());
     }
 
-    static boolean protectsMob(Policies policies, Pet listed, UUID owner, String type, String world) {
-        return (listed != null && listed.matches(type, world)) || policies.protectsTamed(owner, world);
+    static Coverage coverage(Policies policies, Pet listed, UUID owner, String type, String world) {
+        boolean match = listed != null && listed.matches(type, world);
+        return new Coverage(match, policies.protectsTamed(owner, world),
+                listed != null && !match && !listed.type().equals(type));
     }
 
-    boolean beginNotice(UUID attacker, DamageCause cause, long now) {
-        if (cause == DamageCause.ENTITY_SWEEP_ATTACK || cause == DamageCause.THORNS) return false;
-        Long last = lastNotice.get(attacker);
+    private void notice(Player player, String text) {
+        if (beginNotice(player.getUniqueId(), System.nanoTime())) player.sendActionBar(Component.text(text));
+    }
+
+    boolean beginNotice(UUID player, long now) {
+        Long last = lastNotice.get(player);
         if (last != null && now - last < TimeUnit.SECONDS.toNanos(3)) return false;
-        lastNotice.put(attacker, now);
+        lastNotice.put(player, now);
         return true;
     }
 

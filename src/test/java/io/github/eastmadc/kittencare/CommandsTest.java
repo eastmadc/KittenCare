@@ -65,7 +65,7 @@ class CommandsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"add Alex safe", "remove .Alex", "remove 00000000-0000-4000-8000-000000000001", "status Alex", "list", "reload", "protect",
+    @ValueSource(strings = {"add Alex safe", "remove .Alex", "remove 00000000-0000-4000-8000-000000000001", "status Alex", "status check", "check", "list", "reload", "protect",
             "unprotect", "unprotect 00000000-0000-4000-8000-000000000003"})
     void recognizesTheAdminForms(String line) {
         var args = line.split(" ");
@@ -74,7 +74,7 @@ class CommandsTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"add", "add A", "remove", "remove A safe", "unprotect a b", "status a b",
-            "list a", "protect A", "reload now", "garbage"})
+            "list a", "protect A", "check A", "reload now", "garbage"})
     void wrongArityCantAccidentallyModifyAnything(String line) {
         assertEquals("", Commands.action(line.split(" ")));
     }
@@ -100,6 +100,9 @@ class CommandsTest {
         assertEquals(List.of("status"), complete(false, "S"));
         assertEquals(List.of(), complete(false, "status", ""));
         assertEquals(List.of(), complete(false, "add", "Alex", ""));
+        assertEquals(List.of("check"), complete(true, "Ch"));
+        assertEquals(List.of(), complete(false, "Ch"));
+        assertEquals(List.of(), complete(true, "check", ""));
         assertEquals(List.of("remove", "reload"), complete(true, "RE"));
         assertEquals(List.of("safe"), complete(true, "Add", "Alex", "S"));
         assertEquals(List.of(), complete(true, "protect", ""));

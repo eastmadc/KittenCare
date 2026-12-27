@@ -37,10 +37,10 @@ jobs:
             grep -Fxq "version: '$version'" ../plugin.yml
           fi
           sha256sum "$jar" > SHA256SUMS
-          if [[ $GITHUB_REF == refs/tags/v1.0.0 ]]; then
-            # Publish only the reviewed JAR.
-            echo '955955fd2d3dc7dc03e0018bd47b290c51e6547282fdf9172c075ca740b1d81f  KittenCare-1.0.0.jar' | sha256sum --check -
-            awk '$0 == "## 1.0.0" { show=1; next } /^## / { show=0 } show' ../../CHANGELOG.md > notes.md
+          if [[ $GITHUB_REF == refs/tags/v1.1.0 ]]; then
+            # Match the 1.1.0 JAR tested on Paper, Purpur and Leaf.
+            echo 'fb149b6878f945358c4bd01a46d143c4a61a8df89ee7802a79ffed7d2c6db72e  KittenCare-1.1.0.jar' | sha256sum --check -
+            awk '$0 == "## 1.1.0" { show=1; next } /^## / { show=0 } show' ../../CHANGELOG.md > notes.md
             grep -q '[^[:space:]]' notes.md
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -57,7 +57,7 @@ jobs:
     needs: build
     if: >-
       github.event_name == 'push' && github.event.created && !github.event.deleted &&
-      github.repository == 'eastmadc/KittenCare' && github.ref == 'refs/tags/v1.0.0' &&
+      github.repository == 'eastmadc/KittenCare' && github.ref == 'refs/tags/v1.1.0' &&
       github.ref_protected && github.run_attempt == 1 && vars.RELEASE_ENABLED == 'true'
     runs-on: ubuntu-24.04
     permissions: { contents: write } # Create the release and attach the JAR and checksum.
@@ -68,12 +68,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ $GITHUB_REF == refs/tags/v1.0.0 && $GITHUB_REF_PROTECTED == true ]]
-          sha256sum KittenCare-1.0.0.jar | cmp - SHA256SUMS
+          [[ $GITHUB_REF == refs/tags/v1.1.0 && $GITHUB_REF_PROTECTED == true ]]
+          sha256sum KittenCare-1.1.0.jar | cmp - SHA256SUMS
           tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$GITHUB_REF_NAME" --jq .sha)
           [[ $tag_sha == "$GITHUB_SHA" ]]
-          gh release create "$GITHUB_REF_NAME" KittenCare-1.0.0.jar SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --title 'KittenCare 1.0.0' --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" KittenCare-1.1.0.jar SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title 'KittenCare 1.1.0' --notes-file notes.md
 
   hangar:
     name: Hangar release
@@ -89,14 +89,14 @@ jobs:
           HANGAR_PROJECT_SLUG: ${{ vars.HANGAR_PROJECT_SLUG }}
           HANGAR_API_TOKEN: ${{ secrets.HANGAR_API_TOKEN }}
         run: |
-          sha256sum KittenCare-1.0.0.jar | cmp - SHA256SUMS
+          sha256sum KittenCare-1.1.0.jar | cmp - SHA256SUMS
           [[ $HANGAR_PROJECT_SLUG =~ ^[A-Za-z0-9_-]+$ && -n $HANGAR_API_TOKEN ]]
           api=https://hangar.papermc.io/api/v1
           project="$api/projects/$HANGAR_PROJECT_SLUG"
           umask 077
           hangar_request() {
             local status
-            status=$(curl -qfs --user-agent 'KittenCare/1.0.0 (https://github.com/eastmadc/KittenCare)' \
+            status=$(curl -qfs --user-agent 'KittenCare/1.1.0 (https://github.com/eastmadc/KittenCare)' \
               -o response.json -w '%{http_code}' "$@")
             [[ $status == 2[0-9][0-9] ]]
           }
@@ -106,10 +106,10 @@ jobs:
           hangar_request --max-time 30 -H @- "$project" <<< "Authorization: Bearer $jwt"
           jq -es --arg slug "$HANGAR_PROJECT_SLUG" 'select(length == 1) | .[0] |
             .namespace.owner == "eastmadc" and .namespace.slug == $slug and .name == "KittenCare"' response.json >/dev/null 2>&1
-          jq -n --rawfile notes notes.md '{version:"1.0.0", channel:"Release", description:$notes,
+          jq -n --rawfile notes notes.md '{version:"1.1.0", channel:"Release", description:$notes,
             files:[{platforms:["PAPER"]}], pluginDependencies:{}, platformDependencies:{PAPER:["1.21.8","1.21.9","1.21.10","1.21.11","26.1.1","26.1.2","26.2","26.3","26.4","26.4.1"]}}' > version.json
           hangar_request --max-time 120 -H @- "$project/upload" \
-            -F 'versionUpload=@version.json;type=application/json' -F 'files=@KittenCare-1.0.0.jar' \
+            -F 'versionUpload=@version.json;type=application/json' -F 'files=@KittenCare-1.1.0.jar' \
             <<< "Authorization: Bearer $jwt"
           jq -es 'select(length == 1) | .[0].url | startswith("https://hangar.papermc.io/")' response.json >/dev/null 2>&1
 
@@ -128,14 +128,14 @@ jobs:
           CURSEFORGE_GAME_VERSIONS: ${{ vars.CURSEFORGE_GAME_VERSIONS }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: |
-          sha256sum KittenCare-1.0.0.jar | cmp - SHA256SUMS
+          sha256sum KittenCare-1.1.0.jar | cmp - SHA256SUMS
           [[ $CURSEFORGE_PROJECT_ID =~ ^[1-9][0-9]*$ && -n $CURSEFORGE_TOKEN ]]
           [[ $CURSEFORGE_GAME_VERSIONS == "1.21.8,1.21.9,1.21.10,1.21.11,26.1.1,26.1.2,26.2,26.3,26.4,26.4.1" ]]
           jq -n --rawfile changelog notes.md --arg versions "$CURSEFORGE_GAME_VERSIONS" '
             {changelog:$changelog, changelogType:"markdown", gameVersionNames:($versions|split(",")),
             releaseType:"release"}' > metadata.json
           status=$(curl -qfs --max-time 120 -o response.json -w '%{http_code}' -H @- \
-            -F 'metadata=<metadata.json;type=application/json' -F 'file=@KittenCare-1.0.0.jar;type=application/java-archive' \
+            -F 'metadata=<metadata.json;type=application/json' -F 'file=@KittenCare-1.1.0.jar;type=application/java-archive' \
             "https://minecraft.curseforge.com/api/projects/$CURSEFORGE_PROJECT_ID/upload-file" \
             <<< "X-Api-Token: $CURSEFORGE_TOKEN")
           [[ $status == 2[0-9][0-9] ]]

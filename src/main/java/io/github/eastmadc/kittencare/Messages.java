@@ -11,12 +11,14 @@ import java.util.function.Function;
 
 final class Messages {
     static final String BLOCKED_HIT = "KittenCare blocked that hit.";
+    static final String BLOCKED_BUCKET = "KittenCare protects this mob from buckets.";
+    static final String BLOCKED_SHEARS = "KittenCare protects this mooshroom from shears.";
     static final String UNSUPPORTED = "KittenCare needs Paper. This server lacks functions it depends on, so KittenCare stays off.";
     static final String CONFLICT = "Ignoring conflicting assignments.yml entries because config.yml takes precedence.";
     static final String MANUAL = "That is set in config.yml. Change it there, then run /kittencare reload.";
     static final String SELF_ONLY = "You can only check yourself, with /kittencare status. Other options are for admins.";
     static final String USAGE = "Players: /kittencare add <name> <profile>, remove <name>, status <name>. "
-            + "Mobs: look at one, then protect or unprotect. Also: list, reload.";
+            + "Mobs: look at one, then check, protect or unprotect. Also: list, reload.";
     static final String UNKNOWN = "This server does not know that player. They must join once first.";
     static final String NO_ONLINE = "No online player has that name.";
     static final String IN_GAME = "Use this in the game while looking at the mob.";
@@ -70,6 +72,22 @@ final class Messages {
     static String unsupported(String type) {
         String article = "aeiou".indexOf(type.charAt(0)) >= 0 ? "an " : "a ";
         return "KittenCare cannot protect " + article + type.replace('_', ' ') + ".";
+    }
+
+    static String check(String type, Protection.Coverage care, UUID manual) {
+        String source = manual == null ? "/kittencare protect" : "config.yml (" + manual + ")";
+        StringJoiner active = new StringJoiner(" and ");
+        if (care.byListing()) active.add(source);
+        if (care.byOwner()) active.add("its owner's profile");
+        String subject = "This " + type.replace('_', ' ');
+        String result = care.active() ? " is protected by " + active + "." : " is not protected.";
+        if (care.wrongType()) {
+            if (manual != null) return subject + result + " Wrong mob type in " + source + ".";
+            return subject + result + " Wrong mob type on file. "
+                    + (Policies.supported(type) ? "Run /kittencare protect again." : unsupported(type));
+        }
+        return subject + result + (manual != null && !care.byListing()
+                ? " The " + source + " entry excludes this world." : "");
     }
 
     static String mob(String type, boolean listed, boolean protect, boolean owner) {

@@ -8,10 +8,10 @@ description: Optional player protection, mob targeting and death rules for Paper
 commands:
   kittencare:
     description: Check your KittenCare profile. Admins can manage assignments.
-    usage: /kittencare <status|reload|add|remove|protect|unprotect|list>
+    usage: /kittencare <status|reload|add|remove|protect|unprotect|check|list>
 permissions:
   kittencare.admin:
-    description: Reload settings, inspect online players and manage player and mob assignments.
+    description: Reload settings, inspect online players and mobs, and manage player and mob assignments.
     default: op
   kittencare.profile:
     description: Gives the player the profile named in permission-profile. Not needed for commands.
