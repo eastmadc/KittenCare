@@ -23,7 +23,7 @@ To undo both changes, run `/kittencare remove Emma` and aim at the dog for `/kit
 
 | Starting profile | What changes |
 | --- | --- |
-| `safe` | Blocks damage, death and player hits in both directions, with [exceptions](#between-two-players-when-hits-are-blocked). Most hostile mobs ignore the player. Effect swirls are hidden. Hunger still goes down. |
+| `safe` | Blocks damage, death and player hits in both directions, with [exceptions](#between-two-players-when-hits-are-blocked). Most hostile mobs ignore the player. Most effect swirls are hidden. Hunger still goes down. |
 | `keep` | The player keeps inventory and XP on death. |
 | `quiet` | Creepers and drowned do not start chasing the player. Damage and drops stay normal. |
 
